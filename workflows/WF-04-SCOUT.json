@@ -1,0 +1,89 @@
+{
+  "name": "WF-04-SCOUT",
+  "nodes": [
+    {
+      "id": "wf04-trigger",
+      "name": "Execute Workflow Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "wf04-http-nominatim",
+      "name": "Nominatim Reverse Geocode",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat={{$json.latitude}}&lon={{$json.longitude}}",
+        "authentication": "none",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "civiclens-student-project"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "wf04-code-format",
+      "name": "Format Location Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const items = $input.all();\nconst triggerItems = $('Execute Workflow Trigger').all();\n\nreturn items.map((item, idx) => {\n  const data = item.json || {};\n  const input = triggerItems[idx]?.json || {};\n\n  const latitude = data.lat !== undefined ? Number(data.lat) : Number(input.latitude);\n  const longitude = data.lon !== undefined ? Number(data.lon) : Number(input.longitude);\n  const address =\n    data.display_name ||\n    [\n      data.address?.road,\n      data.address?.suburb || data.address?.neighbourhood,\n      data.address?.city || data.address?.town || data.address?.state,\n    ]\n      .filter(Boolean)\n      .join(', ') ||\n    'Unknown location';\n  const location_type = data.addresstype || data.type || data.category || 'unknown';\n\n  return {\n    json: {\n      latitude,\n      longitude,\n      address,\n      location_type,\n    },\n  };\n});"
+      }
+    }
+  ],
+  "connections": {
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Nominatim Reverse Geocode",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nominatim Reverse Geocode": {
+      "main": [
+        [
+          {
+            "node": "Format Location Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}

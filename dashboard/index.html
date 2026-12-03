@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>CIVICLENS — City Issue Operations Dashboard</title>
+
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">CL</span>
+        <div>
+          <h1>CIVICLENS</h1>
+          <p class="subtitle">Autonomous Civic Issue Operations</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="poll-status" aria-live="polite">
+          <span id="status-dot" class="status-dot" aria-hidden="true"></span>
+          <span id="poll-label">Connecting…</span>
+        </div>
+
+        <button id="load-demo-btn" class="btn-primary" type="button">
+          Load demo data
+        </button>
+        <button id="clear-demo-btn" class="btn-secondary" type="button" hidden>
+          Clear demo
+        </button>
+        <button id="refresh-btn" class="btn-secondary" type="button">
+          Refresh
+        </button>
+        <button
+          id="theme-toggle-btn"
+          class="btn-icon"
+          type="button"
+          aria-pressed="false"
+          aria-label="Switch to light theme"
+          title="Toggle light/dark theme"
+        >
+          <span id="theme-icon" aria-hidden="true">☀️</span>
+          <span id="theme-text">Light</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="pipeline-strip" aria-label="Multi-agent processing pipeline">
+      <div class="pipeline-header">
+        <span class="pipeline-title">Agent Pipeline</span>
+        <span id="pipeline-summary" class="pipeline-summary">7 agents standing by</span>
+      </div>
+      <ol id="pipeline-nodes" class="pipeline-nodes"></ol>
+    </section>
+
+    <div id="error-banner" class="error-banner" role="alert" hidden>
+      <div>
+        <strong>Unable to reach Ticket API</strong>
+        <p id="error-message">Failed to fetch tickets from http://localhost:8000/tickets.</p>
+      </div>
+      <div class="error-actions">
+        <button id="error-demo-btn" class="btn-primary" type="button">Load demo data</button>
+        <button id="retry-btn" class="btn-secondary" type="button">Retry</button>
+      </div>
+    </div>
+
+    <main class="main-content">
+      <section id="kpi-grid" class="kpi-grid" aria-label="Key performance metrics">
+        <article class="kpi-card">
+          <span class="kpi-label">Total Tickets</span>
+          <strong id="kpi-total" class="kpi-value">0</strong>
+          <span id="kpi-total-meta" class="kpi-meta">Loading…</span>
+        </article>
+
+        <article class="kpi-card kpi-card--high">
+          <span class="kpi-label">High Severity (4–5)</span>
+          <strong id="kpi-high" class="kpi-value">0</strong>
+          <span id="kpi-high-meta" class="kpi-meta">Urgent dispatch</span>
+        </article>
+
+        <article class="kpi-card kpi-card--dup">
+          <span class="kpi-label">Duplicates Caught</span>
+          <strong id="kpi-duplicates" class="kpi-value">0</strong>
+          <span id="kpi-duplicates-meta" class="kpi-meta">VERITAS spatial match</span>
+        </article>
+
+        <article class="kpi-card kpi-card--review">
+          <span class="kpi-label">Needs Review</span>
+          <strong id="kpi-review" class="kpi-value">0</strong>
+          <span id="kpi-review-meta" class="kpi-meta">Low-confidence triage</span>
+        </article>
+
+        <article class="kpi-card kpi-card--avg">
+          <span class="kpi-label">Avg Severity</span>
+          <strong id="kpi-avg" class="kpi-value">0.0</strong>
+          <span id="kpi-avg-meta" class="kpi-meta">Scale 1.0 – 5.0</span>
+        </article>
+      </section>
+
+      <section class="analytics-grid" aria-label="Category and department breakdown">
+        <article class="panel chart-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Tickets by Category</h2>
+              <p class="panel-subtitle">Distribution across civic issue types</p>
+            </div>
+          </div>
+
+          <div id="donut-skeleton" class="skeleton-block skeleton-chart" aria-hidden="true"></div>
+          <div id="donut-container" class="donut-layout" hidden>
+            <svg
+              id="category-donut"
+              class="donut-svg"
+              viewBox="0 0 180 180"
+              role="img"
+              aria-label="Donut chart of tickets by category"
+            ></svg>
+            <ul id="donut-legend" class="donut-legend"></ul>
+          </div>
+          <p id="donut-empty" class="chart-empty" hidden>No category data yet.</p>
+        </article>
+
+        <article class="panel chart-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Tickets per Department</h2>
+              <p class="panel-subtitle">Routed workload by municipal unit</p>
+            </div>
+          </div>
+
+          <div id="dept-skeleton" class="skeleton-block skeleton-chart" aria-hidden="true"></div>
+          <div id="dept-bars" class="dept-bars" hidden></div>
+          <p id="dept-empty" class="chart-empty" hidden>No department routing data yet.</p>
+        </article>
+      </section>
+
+      <section class="workspace-grid">
+        <section class="panel table-panel" aria-labelledby="tickets-heading">
+          <div class="panel-header table-panel-header">
+            <div>
+              <h2 id="tickets-heading">Active Issue Tickets</h2>
+              <p id="table-count" class="panel-subtitle">0 tickets</p>
+            </div>
+
+            <div class="table-controls">
+              <div class="control-field control-search">
+                <label class="sr-only" for="search-input">Search tickets</label>
+                <input
+                  id="search-input"
+                  type="search"
+                  placeholder="Search ID, address, dept…"
+                  autocomplete="off"
+                />
+              </div>
+
+              <div class="control-field">
+                <label for="category-filter">Category</label>
+                <select id="category-filter" name="category">
+                  <option value="all">All categories</option>
+                </select>
+              </div>
+
+              <div class="control-field">
+                <label for="sort-select">Sort</label>
+                <select id="sort-select" name="sort">
+                  <option value="newest">Newest first</option>
+                  <option value="severity_desc">Highest severity</option>
+                  <option value="severity_asc">Lowest severity</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div id="table-skeleton" class="table-skeleton" aria-hidden="true">
+            <div class="skeleton-row"></div>
+            <div class="skeleton-row"></div>
+            <div class="skeleton-row"></div>
+            <div class="skeleton-row"></div>
+          </div>
+
+          <div id="empty-state" class="empty-state" hidden>
+            <div class="empty-illustration" aria-hidden="true">
+              <svg viewBox="0 0 120 84" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="60" cy="42" r="34" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.5" stroke-dasharray="4 4" />
+                <circle cx="60" cy="42" r="21" stroke="currentColor" stroke-opacity="0.38" stroke-width="1.5" />
+                <circle class="pulse-ring" cx="60" cy="42" r="10" stroke="#38bdf8" stroke-width="2" />
+                <circle cx="60" cy="42" r="4" fill="#38bdf8" />
+                <path d="M22 66H98" stroke="currentColor" stroke-opacity="0.2" stroke-width="2" stroke-linecap="round" />
+              </svg>
+            </div>
+            <p class="empty-title">Live queue awaiting reports</p>
+            <p id="empty-description" class="empty-copy">
+              Polling http://localhost:8000/tickets every 10s. Submit an issue or load sample Bengaluru incidents.
+            </p>
+            <button id="empty-demo-btn" class="btn-primary" type="button">
+              Load demo data
+            </button>
+          </div>
+
+          <div
+            id="table-wrapper"
+            class="table-wrapper"
+            tabindex="0"
+            role="region"
+            aria-labelledby="tickets-table-caption"
+            hidden
+          >
+            <table>
+              <caption id="tickets-table-caption" class="sr-only">
+                Civic issue tickets with severity, status, department, address, and relative time
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Ticket ID</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Department</th>
+                  <th scope="col">Severity</th>
+                  <th scope="col">Address</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Time</th>
+                </tr>
+              </thead>
+              <tbody id="tickets-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel map-panel" aria-labelledby="map-heading">
+          <div class="panel-header">
+            <div>
+              <h2 id="map-heading">Incident Map</h2>
+              <p id="map-count" class="panel-subtitle">0 markers plotted</p>
+            </div>
+
+            <div class="severity-legend" aria-label="Severity marker legend">
+              <span class="legend-item"><i class="dot sev-1"></i>1</span>
+              <span class="legend-item"><i class="dot sev-2"></i>2</span>
+              <span class="legend-item"><i class="dot sev-3"></i>3</span>
+              <span class="legend-item"><i class="dot sev-4"></i>4</span>
+              <span class="legend-item"><i class="dot sev-5"></i>5</span>
+            </div>
+          </div>
+
+          <div class="map-frame">
+            <div id="map" role="application" aria-label="Map of civic issue tickets"></div>
+            <div id="map-empty-overlay" class="map-empty-overlay" hidden>
+              No geolocated tickets for the current filter.
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <!-- Slide-in Ticket Detail Drawer -->
+  <aside
+    id="ticket-drawer"
+    class="ticket-drawer"
+    role="dialog"
+    aria-modal="false"
+    aria-labelledby="drawer-ticket-id"
+    aria-hidden="true"
+  >
+    <div class="drawer-header">
+      <div>
+        <span class="drawer-eyebrow">Ticket Details</span>
+        <h2 id="drawer-ticket-id">TKT-0000</h2>
+      </div>
+      <button
+        id="drawer-close-btn"
+        class="btn-icon drawer-close"
+        type="button"
+        aria-label="Close ticket details"
+      >
+        ✕
+      </button>
+    </div>
+
+    <div class="drawer-body">
+      <div class="drawer-badges">
+        <span id="drawer-severity-badge" class="drawer-sev-badge">Severity</span>
+        <span id="drawer-status-badge" class="status-pill">open</span>
+      </div>
+
+      <div id="drawer-media" class="drawer-media"></div>
+
+      <dl class="drawer-meta-grid">
+        <div>
+          <dt>Department</dt>
+          <dd id="drawer-department">—</dd>
+        </div>
+        <div>
+          <dt>Category</dt>
+          <dd id="drawer-category">—</dd>
+        </div>
+        <div class="drawer-meta-full">
+          <dt>Address</dt>
+          <dd id="drawer-address">—</dd>
+        </div>
+        <div class="drawer-meta-full">
+          <dt>Description</dt>
+          <dd id="drawer-description">—</dd>
+        </div>
+      </dl>
+
+      <section class="drawer-timeline-section" aria-label="Agent processing timeline">
+        <h3>Agent Timeline</h3>
+        <ol id="drawer-timeline" class="agent-timeline"></ol>
+      </section>
+    </div>
+  </aside>
+
+  <!-- Toast Stack -->
+  <div
+    id="toast-stack"
+    class="toast-stack"
+    aria-live="polite"
+    aria-relevant="additions"
+  ></div>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+  ></script>
+  <script src="./app.js"></script>
+</body>
+</html>

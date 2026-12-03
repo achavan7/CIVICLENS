@@ -1,0 +1,524 @@
+{
+  "name": "WF-07-ROUTER",
+  "nodes": [
+    {
+      "id": "wf07-trigger",
+      "name": "Execute Workflow Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        200,
+        360
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "wf07-if-duplicate",
+      "name": "IF Is Duplicate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        360
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-is-duplicate",
+              "leftValue": "={{ $json.is_duplicate }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "wf07-skip-duplicate",
+      "name": "Skip Duplicate Ticket",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        140
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => {\n  const data = item.json || {};\n  return {\n    json: {\n      department: data.department || null,\n      ticket_id: data.ticket_id || null,\n      ticket_status: 'skipped_duplicate',\n    },\n  };\n});"
+      }
+    },
+    {
+      "id": "wf07-switch-category",
+      "name": "Switch Category",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        700,
+        440
+      ],
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "rule-road-damage",
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "road_damage",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "road_damage"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "rule-garbage",
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "garbage",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "garbage"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "rule-waterlogging",
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "waterlogging",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "waterlogging"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "rule-public-assets",
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "public_assets",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "public_assets"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "rule-other",
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "other",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "other"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "ignoreCase": true,
+          "renameFallbackOutput": "fallback"
+        }
+      }
+    },
+    {
+      "id": "wf07-dept-roads",
+      "name": "Dept Roads and Infrastructure",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        980,
+        240
+      ],
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-dept-roads",
+              "name": "department",
+              "value": "Roads and Infrastructure",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "wf07-dept-garbage",
+      "name": "Dept Solid Waste Management",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        980,
+        360
+      ],
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-dept-garbage",
+              "name": "department",
+              "value": "Solid Waste Management",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "wf07-dept-water",
+      "name": "Dept Drainage and Water Works",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        980,
+        480
+      ],
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-dept-water",
+              "name": "department",
+              "value": "Drainage and Water Works",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "wf07-dept-assets",
+      "name": "Dept Electrical and Public Works",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        980,
+        600
+      ],
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-dept-assets",
+              "name": "department",
+              "value": "Electrical and Public Works",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "wf07-dept-other",
+      "name": "Dept General Review",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        980,
+        720
+      ],
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-dept-other",
+              "name": "department",
+              "value": "General Review",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "wf07-http-ticket",
+      "name": "Create Ticket API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1260,
+        480
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://ticket-api:8000/tickets",
+        "authentication": "none",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  category: $json.category,\n  department: $json.department,\n  severity: Number($json.severity ?? $json.severity_score ?? 3),\n  description: $json.description,\n  latitude: Number($json.latitude),\n  longitude: Number($json.longitude),\n  address: $json.address,\n  issue_id: String($json.issue_id ?? $json.id ?? '')\n}) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "wf07-code-output",
+      "name": "Format Router Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1500,
+        480
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => {\n  const data = item.json || {};\n  return {\n    json: {\n      department: data.department,\n      ticket_id: data.ticket_id,\n      ticket_status: data.status || 'open',\n    },\n  };\n});"
+      }
+    }
+  ],
+  "connections": {
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "IF Is Duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Is Duplicate": {
+      "main": [
+        [
+          {
+            "node": "Skip Duplicate Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Switch Category",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch Category": {
+      "main": [
+        [
+          {
+            "node": "Dept Roads and Infrastructure",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Dept Solid Waste Management",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Dept Drainage and Water Works",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Dept Electrical and Public Works",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Dept General Review",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Dept General Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dept Roads and Infrastructure": {
+      "main": [
+        [
+          {
+            "node": "Create Ticket API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dept Solid Waste Management": {
+      "main": [
+        [
+          {
+            "node": "Create Ticket API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dept Drainage and Water Works": {
+      "main": [
+        [
+          {
+            "node": "Create Ticket API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dept Electrical and Public Works": {
+      "main": [
+        [
+          {
+            "node": "Create Ticket API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dept General Review": {
+      "main": [
+        [
+          {
+            "node": "Create Ticket API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Ticket API": {
+      "main": [
+        [
+          {
+            "node": "Format Router Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}
