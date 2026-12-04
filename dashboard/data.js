@@ -36,6 +36,7 @@
       raw.severity_label ??
       raw.severity_text ??
       (typeof raw.severity === "string" ? raw.severity : null) ??
+      (typeof raw.risk_level === "string" ? raw.risk_level : null) ??
       (typeof raw.severity_score === "string" ? raw.severity_score : null);
     if (candidate === null || candidate === undefined) return null;
     const trimmed = String(candidate).trim();
@@ -44,7 +45,13 @@
   }
 
   function parseSeverityScore(raw) {
-    const candidate = raw.severity_score ?? raw.severity ?? raw.severity_level ?? raw.severity_label ?? null;
+    const candidate =
+      raw.severity_score ??
+      raw.severity ??
+      raw.severity_level ??
+      raw.risk_level ??
+      raw.severity_label ??
+      null;
     if (candidate === null || candidate === undefined || candidate === "") {
       return null;
     }
@@ -58,7 +65,7 @@
   }
 
   function normalizeStatus(raw) {
-    const rawStatus = String(raw.status || "").trim().toLowerCase();
+    const rawStatus = String(raw.status || raw.ticket_status || "").trim().toLowerCase();
     if (ISSUE_STATUSES.has(rawStatus)) {
       return rawStatus;
     }
@@ -275,7 +282,7 @@
       latitude: coords.valid ? coords.lat : null,
       longitude: coords.valid ? coords.lng : null,
       coordinate_reason: coords.reason,
-      address: item.address || item.location_text || item.location_name || "",
+      address: item.address || item.location || item.location_text || item.location_name || "",
       severity_score: parseSeverityScore(item),
       severity_label: extractSourceSeverityLabel(item),
       severity_reason: item.severity_reason || "",
@@ -283,7 +290,11 @@
       duplicate_of: item.duplicate_of ? String(item.duplicate_of) : null,
       department: item.department || item.assigned_department || "",
       ticket_id: item.ticket_id || null,
-      source_status: item.status ? String(item.status) : null,
+      source_status: item.status
+        ? String(item.status)
+        : item.ticket_status
+          ? String(item.ticket_status)
+          : null,
       ticket_status: item.ticket_status ? String(item.ticket_status) : (item.ticket_id && item.status ? String(item.status) : null),
       status: normalizeStatus(item),
       needs_review: Boolean(item.needs_review),
@@ -363,43 +374,143 @@
     });
   }
 
-  async function fetchLiveIssues() {
-    const cfg = getConfig();
-    const hasSupabase = Boolean(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY);
+  function normalizeSupabaseBaseUrl(rawUrl) {
+    return String(rawUrl || "")
+      .trim()
+      .replace(/\/rest\/v1\/?$/i, "")
+      .replace(/\/+$/, "");
+  }
 
-    let url = cfg.TICKET_API_URL || "http://localhost:8000/tickets";
-    const headers = { Accept: "application/json" };
+  function isPrivilegedSupabaseKey(rawKey) {
+    const key = String(rawKey || "").trim();
+    if (!key) return false;
+    if (/^sb_secret_/i.test(key)) return true;
+    const parts = key.split(".");
+    if (parts.length === 3 && typeof atob === "function") {
+      try {
+        const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+        const payload = JSON.parse(atob(b64));
+        if (payload && String(payload.role || "").toLowerCase() === "service_role") {
+          return true;
+        }
+      } catch {
+        // Non-JSON payload is handled as opaque key
+      }
+    }
+    return false;
+  }
+
+  function buildSupabaseHeaders(rawKey) {
+    const key = String(rawKey || "").trim();
+    if (isPrivilegedSupabaseKey(key)) {
+      throw new Error(
+        "Refusing privileged Supabase secret key in browser config.js. Use a publishable (sb_publishable_...) or anon key."
+      );
+    }
+    const headers = {
+      Accept: "application/json",
+      apikey: key,
+    };
+    // Only attach Authorization Bearer for 3-part JWT anon keys; sb_publishable_* causes PGRST301 if sent as Bearer
+    if (/^[^.]+\.[^.]+\.[^.]+$/.test(key)) {
+      headers.Authorization = `Bearer ${key}`;
+    }
+    return headers;
+  }
+
+  const SUPABASE_ISSUE_SELECT = [
+    "id",
+    "created_at",
+    "image_url",
+    "category",
+    "description",
+    "vision_confidence",
+    "latitude",
+    "longitude",
+    "address",
+    "severity_score",
+    "severity_reason",
+    "is_duplicate",
+    "duplicate_of",
+    "department",
+    "ticket_id",
+    "status",
+    "needs_review",
+    "workflow_log",
+  ].join(",");
+
+  // Strict non-PII projection for verified civic_reports schema (excludes citizen_name)
+  const SUPABASE_CIVIC_REPORTS_SELECT = [
+    "report_id",
+    "issue_type",
+    "description",
+    "latitude",
+    "longitude",
+    "location",
+    "risk_level",
+    "assigned_department",
+    "ticket_id",
+    "ticket_status",
+  ].join(",");
+
+  let activeSupabaseTable = null;
+
+  function buildSupabaseTableUrl(base, tableName, batchLimit, extraFilter = "") {
+    if (tableName === "civic_reports") {
+      return `${base}/rest/v1/civic_reports?select=${SUPABASE_CIVIC_REPORTS_SELECT}${extraFilter}&order=report_id.desc&limit=${batchLimit}`;
+    }
+    return `${base}/rest/v1/issues?select=${SUPABASE_ISSUE_SELECT}${extraFilter}&order=created_at.desc&limit=${batchLimit}`;
+  }
+
+  async function querySupabaseWithTableFallback(cfg, { batchLimit = 200, extraFilter = "" } = {}) {
+    const base = normalizeSupabaseBaseUrl(cfg.SUPABASE_URL);
+    const headers = buildSupabaseHeaders(cfg.SUPABASE_ANON_KEY);
+    const candidates = activeSupabaseTable ? [activeSupabaseTable] : ["civic_reports", "issues"];
+
+    let lastError = null;
+    for (const tableName of candidates) {
+      const url = buildSupabaseTableUrl(base, tableName, batchLimit, extraFilter);
+      const response = await fetch(url, { headers });
+      if (response.ok) {
+        activeSupabaseTable = tableName;
+        return response.json();
+      }
+      let detail = `HTTP ${response.status} ${response.statusText}`.trim();
+      try {
+        const errBody = await response.json();
+        if (errBody && (errBody.message || errBody.detail)) {
+          detail = `HTTP ${response.status}: ${errBody.message || errBody.detail}`;
+        }
+      } catch {
+        // Keep HTTP status fallback
+      }
+      lastError = new Error(detail);
+      if (response.status !== 404) {
+        throw lastError;
+      }
+    }
+    throw lastError || new Error("No supported Supabase incident table found");
+  }
+
+  async function fetchLiveIssues({ limit = 200 } = {}) {
+    const cfg = getConfig();
+    const hasSupabase = Boolean(
+      String(cfg.SUPABASE_URL || "").trim() && String(cfg.SUPABASE_ANON_KEY || "").trim()
+    );
 
     if (hasSupabase) {
-      const base = String(cfg.SUPABASE_URL).replace(/\/+$/, "");
-      const cols = [
-        "id",
-        "created_at",
-        "image_url",
-        "category",
-        "description",
-        "vision_confidence",
-        "latitude",
-        "longitude",
-        "address",
-        "severity_score",
-        "severity_reason",
-        "is_duplicate",
-        "duplicate_of",
-        "department",
-        "ticket_id",
-        "status",
-        "needs_review",
-        "workflow_log",
-      ].join(",");
-      url = `${base}/rest/v1/issues?select=${cols}&order=created_at.desc`;
-      headers.apikey = cfg.SUPABASE_ANON_KEY;
-      headers.Authorization = `Bearer ${cfg.SUPABASE_ANON_KEY}`;
+      const batchLimit = Math.min(500, Math.max(1, Number(limit) || 200));
+      const payload = await querySupabaseWithTableFallback(cfg, { batchLimit });
+      if (!Array.isArray(payload)) {
+        throw new Error("Unexpected API response format (expected an array)");
+      }
+      return deduplicateIssues(sortNewestFirst(payload.map(normalizeIssue)));
     }
 
-    const response = await fetch(url, { headers });
+    const url = cfg.TICKET_API_URL || "http://localhost:8000/tickets";
+    const response = await fetch(url, { headers: { Accept: "application/json" } });
     if (!response.ok) {
-      throw new Error(`HTTP ${response.status} ${response.statusText}`);
+      throw new Error(`HTTP ${response.status} ${response.statusText}`.trim());
     }
 
     const payload = await response.json();
@@ -441,25 +552,57 @@
       ticketApi = { status: "down", label: "Unreachable", detail: "Connection refused" };
     }
 
-    // 2. Supabase Database health check (only verified when URL + anon key are configured and probe succeeds)
-    let supabase = { status: "unverified", label: "Not configured", detail: "No public URL/key in config.js" };
-    if (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) {
-      try {
-        const base = String(cfg.SUPABASE_URL).replace(/\/+$/, "");
-        const res = await fetch(`${base}/rest/v1/issues?select=id&limit=1`, {
-          headers: {
-            Accept: "application/json",
-            apikey: cfg.SUPABASE_ANON_KEY,
-            Authorization: `Bearer ${cfg.SUPABASE_ANON_KEY}`,
-          },
-        });
-        if (res.ok) {
-          supabase = { status: "ok", label: "Connected", detail: "Verified REST query" };
-        } else {
-          supabase = { status: "down", label: "Unreachable", detail: `HTTP ${res.status}` };
+    // 2. Supabase Database health check (only verified when URL + publishable/anon key are configured and probe succeeds)
+    let supabase = { status: "unverified", label: "Not configured", detail: "No public anon/publishable key in config.js" };
+    if (String(cfg.SUPABASE_URL || "").trim() && String(cfg.SUPABASE_ANON_KEY || "").trim()) {
+      if (isPrivilegedSupabaseKey(cfg.SUPABASE_ANON_KEY)) {
+        supabase = {
+          status: "down",
+          label: "Disconnected",
+          detail: "Secret key blocked in browser; use publishable/anon key",
+        };
+      } else {
+        try {
+          const base = normalizeSupabaseBaseUrl(cfg.SUPABASE_URL);
+          const headers = buildSupabaseHeaders(cfg.SUPABASE_ANON_KEY);
+          const probeOrder = activeSupabaseTable
+            ? [activeSupabaseTable]
+            : ["civic_reports", "issues"];
+          let probeRes = null;
+          let probeTable = probeOrder[0];
+
+          for (const tbl of probeOrder) {
+            const keyCol = tbl === "civic_reports" ? "report_id" : "id";
+            const res = await fetch(`${base}/rest/v1/${tbl}?select=${keyCol}&limit=1`, { headers });
+            probeRes = res;
+            probeTable = tbl;
+            if (res.ok) {
+              activeSupabaseTable = tbl;
+              break;
+            }
+            if (res.status !== 404) break;
+          }
+
+          if (probeRes && probeRes.ok) {
+            supabase = {
+              status: "ok",
+              label: "Connected",
+              detail: `Database read success (public.${probeTable})`,
+            };
+          } else {
+            supabase = {
+              status: "down",
+              label: "Disconnected",
+              detail: `Database read failure (HTTP ${probeRes ? probeRes.status : "error"})`,
+            };
+          }
+        } catch {
+          supabase = {
+            status: "down",
+            label: "Disconnected",
+            detail: "Database read failure (network/CORS)",
+          };
         }
-      } catch {
-        supabase = { status: "down", label: "Unreachable", detail: "REST probe failed" };
       }
     }
 
@@ -478,7 +621,23 @@
     if (!trimmed) return null;
 
     const cfg = getConfig();
-    if (String(cfg.TICKET_API_URL || "").trim() && !(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY)) {
+    const hasSupabase = Boolean(
+      String(cfg.SUPABASE_URL || "").trim() && String(cfg.SUPABASE_ANON_KEY || "").trim()
+    );
+
+    if (hasSupabase) {
+      const rows = await querySupabaseWithTableFallback(cfg, {
+        batchLimit: 5,
+        extraFilter: `&ticket_id=ilike.${encodeURIComponent(trimmed)}`,
+      });
+      if (Array.isArray(rows) && rows.length > 0) {
+        const normalized = rows.map(normalizeIssue);
+        return normalized.find((item) => !item.is_duplicate) || normalized[0];
+      }
+      return null;
+    }
+
+    if (String(cfg.TICKET_API_URL || "").trim()) {
       try {
         const single = await fetchTicketDetails(trimmed);
         if (single && single.ticket_id) {
@@ -1096,6 +1255,7 @@
     validateCoordinates,
     hasValidCoordinates,
     normalizeIssue,
+    getActiveSupabaseTable: () => activeSupabaseTable,
     deduplicateIssues,
     fetchLiveIssues,
     checkSystemHealth,

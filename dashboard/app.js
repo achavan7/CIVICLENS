@@ -894,7 +894,10 @@ function renderSettingsView() {
     if (state.isMockMode) {
       dom.settingsActiveSource.textContent = "Simulated Client Dataset";
     } else if (hasSupabase) {
-      dom.settingsActiveSource.textContent = "Supabase REST API (issues)";
+      const tbl = DATA.getActiveSupabaseTable ? DATA.getActiveSupabaseTable() : null;
+      dom.settingsActiveSource.textContent = tbl
+        ? `Supabase REST API (${tbl})`
+        : "Supabase REST API (civic_reports / issues)";
     } else if (hasTicketApi) {
       dom.settingsActiveSource.textContent = "FastAPI Ticket API (/tickets)";
     } else {
@@ -1082,6 +1085,13 @@ function applyHealthBadge(badgeEl, detailEl, info) {
 async function refreshSystemHealth() {
   if (!DATA || typeof DATA.checkSystemHealth !== "function") return;
   const result = await DATA.checkSystemHealth({ isMockMode: state.isMockMode });
+  if (!state.isMockMode && result.supabase?.status === "ok") {
+    const syncPart = state.lastSuccessSyncText ? `Sync ${state.lastSuccessSyncText}` : "Probe ok";
+    result.supabase = {
+      ...result.supabase,
+      detail: `Read success · ${state.issues.length} records · ${syncPart}`,
+    };
+  }
   state.lastHealthResult = result;
   applyHealthBadge(dom.healthN8nBadge, dom.healthN8nDetail, result.n8n);
   applyHealthBadge(dom.healthSupabaseBadge, dom.healthSupabaseDetail, result.supabase);
