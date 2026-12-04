@@ -2343,10 +2343,14 @@ function buildRecordWarnings(issue) {
 function syncDrawerCapabilities(issue) {
   const hasTicketId = Boolean(issue.ticket_id);
   const hasApiUrl = Boolean(String(CONFIG.TICKET_API_URL || "").trim());
+  const hasSupabase = Boolean(
+    String(CONFIG.SUPABASE_URL || "").trim() && String(CONFIG.SUPABASE_ANON_KEY || "").trim()
+  );
+  const canFetchTicket = !state.isMockMode && hasTicketId && (hasApiUrl || hasSupabase);
   const canUseTicketApi = !state.isMockMode && hasTicketId && hasApiUrl;
 
   if (dom.drawerTicketFetchBtn) {
-    dom.drawerTicketFetchBtn.setAttribute("aria-disabled", String(!canUseTicketApi));
+    dom.drawerTicketFetchBtn.setAttribute("aria-disabled", String(!canFetchTicket));
   }
   if (dom.drawerStatusApplyBtn) {
     dom.drawerStatusApplyBtn.setAttribute("aria-disabled", String(!canUseTicketApi));
@@ -2652,27 +2656,59 @@ async function handleCopyIncidentId() {
 async function handleFetchLiveTicket() {
   const issue = getCurrentDrawerIssue();
   if (!issue) return;
+  const hasApiUrl = Boolean(String(CONFIG.TICKET_API_URL || "").trim());
+  const hasSupabase = Boolean(
+    String(CONFIG.SUPABASE_URL || "").trim() && String(CONFIG.SUPABASE_ANON_KEY || "").trim()
+  );
   if (dom.drawerTicketFetchBtn.getAttribute("aria-disabled") === "true") {
     setDrawerActionStatus(
       state.isMockMode
         ? "Live ticket lookup unavailable in mock mode."
-        : "Live ticket lookup requires an issued ticket_id and configured TICKET_API_URL.",
+        : "Live ticket lookup requires an issued ticket_id and configured backend.",
       "error"
     );
     return;
   }
 
   dom.drawerTicketFetchBtn.setAttribute("aria-disabled", "true");
-  setDrawerActionStatus(`Querying GET /tickets/${issue.ticket_id}…`);
+  setDrawerActionStatus(`Looking up ${issue.ticket_id}…`);
   try {
-    const ticket = await DATA.fetchTicketDetails(issue.ticket_id);
+    let ticket = null;
+    let sourceLabel = "Ticket API";
+
+    if (hasApiUrl && !hasSupabase) {
+      ticket = await DATA.fetchTicketDetails(issue.ticket_id);
+    } else if (hasSupabase) {
+      if (hasApiUrl) {
+        try {
+          ticket = await DATA.fetchTicketDetails(issue.ticket_id);
+        } catch {
+          ticket = null;
+        }
+      }
+      if (!ticket) {
+        ticket = await DATA.lookupTicketById(issue.ticket_id);
+        sourceLabel = "Supabase";
+      }
+    }
+
+    if (!ticket) {
+      throw new Error(`No live record found for ${issue.ticket_id}.`);
+    }
+
+    const displayStatus = ticket.ticket_status || ticket.status || "—";
+    const displaySev = ticket.severity ?? ticket.severity_score ?? "—";
+    const createdText = ticket.has_source_timestamp && ticket.created_at
+      ? formatAbsoluteTime(ticket.created_at)
+      : "Timestamp unavailable";
+
     if (dom.drawerLiveTicketCard) {
-      dom.drawerLiveTicketState.textContent = ticket.status || "—";
-      dom.drawerLiveTicketDetail.textContent = `${ticket.department || "—"} · Severity ${ticket.severity ?? "—"} · Created ${formatAbsoluteTime(ticket.created_at)}`;
+      dom.drawerLiveTicketState.textContent = displayStatus;
+      dom.drawerLiveTicketDetail.textContent = `${ticket.department || "—"} · Severity ${displaySev} · ${createdText}`;
       dom.drawerLiveTicketCard.hidden = false;
     }
-    if (dom.drawerTicketStatus) dom.drawerTicketStatus.textContent = ticket.status || "—";
-    setDrawerActionStatus(`Loaded live Ticket API record for ${issue.ticket_id}.`, "success");
+    if (dom.drawerTicketStatus) dom.drawerTicketStatus.textContent = displayStatus;
+    setDrawerActionStatus(`Loaded live ${sourceLabel} record for ${issue.ticket_id}.`, "success");
   } catch (error) {
     setDrawerActionStatus(error.message || "Failed to fetch live ticket details.", "error");
   } finally {
@@ -2714,7 +2750,15 @@ async function executeDrawerConfirmation() {
       );
       showToast(`Ticket ${pending.ticketId} updated to ${issue.ticket_status}`);
     } catch (error) {
-      setDrawerActionStatus(error.message || "Failed to update ticket status.", "error");
+      const hasSupabase = Boolean(
+        String(CONFIG.SUPABASE_URL || "").trim() && String(CONFIG.SUPABASE_ANON_KEY || "").trim()
+      );
+      const errMsg = String(error.message || "Failed to update ticket status.");
+      const hint =
+        hasSupabase && /not found|404/i.test(errMsg)
+          ? ` (${pending.ticketId} is stored in Supabase, not local SQLite ticket-api.)`
+          : "";
+      setDrawerActionStatus(`${errMsg}${hint}`, "error");
     }
     return;
   }
@@ -4134,11 +4178,16 @@ async function handleTrackRefreshClick() {
   const issue = state.track.trackedIssue;
   if (!issue || !issue.ticket_id || state.isMockMode) return;
 
-  setTrackOperatorStatusMsg(`Refreshing ${issue.ticket_id} from Ticket API…`);
+  const hasSupabase = Boolean(
+    String(CONFIG.SUPABASE_URL || "").trim() && String(CONFIG.SUPABASE_ANON_KEY || "").trim()
+  );
+  setTrackOperatorStatusMsg(`Refreshing ${issue.ticket_id}…`);
   try {
-    const latest = await DATA.fetchTicketDetails(issue.ticket_id);
+    const latest = hasSupabase
+      ? await DATA.lookupTicketById(issue.ticket_id)
+      : await DATA.fetchTicketDetails(issue.ticket_id);
     if (!latest) {
-      setTrackOperatorStatusMsg(`Ticket ${issue.ticket_id} was not found on Ticket API.`, "error");
+      setTrackOperatorStatusMsg(`Ticket ${issue.ticket_id} was not found.`, "error");
       return;
     }
     const merged = mergeTrackedIssueWithLocal(latest);
@@ -4149,7 +4198,10 @@ async function handleTrackRefreshClick() {
       state.issues[localIdx] = { ...state.issues[localIdx], ...merged };
     }
     displayTrackedIssue(merged);
-    setTrackOperatorStatusMsg(`Refreshed ${issue.ticket_id} from Ticket API.`, "success");
+    setTrackOperatorStatusMsg(
+      `Refreshed ${issue.ticket_id} from ${hasSupabase ? "Supabase" : "Ticket API"}.`,
+      "success"
+    );
   } catch (err) {
     setTrackOperatorStatusMsg(err?.message || "Failed to refresh ticket details.", "error");
   }
