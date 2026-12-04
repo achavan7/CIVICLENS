@@ -5,8 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="dark" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <title>CIVICLENS — City Issue Operations Dashboard</title>
+  <title>CIVICLENS — City Operations Command Centre</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23121923'/%3E%3Ctext x='16' y='21' text-anchor='middle' fill='%2322D3EE' font-family='monospace' font-size='14' font-weight='700'%3ECL%3C/text%3E%3C/svg%3E"
+  />
 
+  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin="anonymous" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+  />
   <link
     rel="stylesheet"
     href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -16,253 +29,2328 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <div class="app-shell">
-    <header class="topbar">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true">CL</span>
-        <div>
-          <h1>CIVICLENS</h1>
-          <p class="subtitle">Autonomous Civic Issue Operations</p>
-        </div>
-      </div>
+  <div id="app-layout" class="app-layout">
+    <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
 
-      <div class="topbar-controls">
-        <div class="poll-status" aria-live="polite">
-          <span id="status-dot" class="status-dot" aria-hidden="true"></span>
-          <span id="poll-label">Connecting…</span>
+    <!-- Left Command Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary navigation">
+      <div class="sidebar-top">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">CL</span>
+          <div class="brand-copy">
+            <span class="brand-name">CIVICLENS</span>
+            <span class="brand-scope">City Operations</span>
+          </div>
         </div>
 
-        <button id="load-demo-btn" class="btn-primary" type="button">
-          Load demo data
-        </button>
-        <button id="clear-demo-btn" class="btn-secondary" type="button" hidden>
-          Clear demo
-        </button>
-        <button id="refresh-btn" class="btn-secondary" type="button">
-          Refresh
-        </button>
         <button
-          id="theme-toggle-btn"
-          class="btn-icon"
+          id="sidebar-collapse-btn"
+          class="btn btn-icon sidebar-collapse-btn"
           type="button"
-          aria-pressed="false"
-          aria-label="Switch to light theme"
-          title="Toggle light/dark theme"
+          aria-expanded="true"
+          aria-label="Collapse sidebar"
+          data-tooltip="Collapse sidebar"
         >
-          <span id="theme-icon" aria-hidden="true">☀️</span>
-          <span id="theme-text">Light</span>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+
+        <button
+          id="sidebar-mobile-close"
+          class="btn btn-icon sidebar-mobile-close"
+          type="button"
+          aria-label="Close navigation menu"
+        >
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
       </div>
-    </header>
 
-    <section class="pipeline-strip" aria-label="Multi-agent processing pipeline">
-      <div class="pipeline-header">
-        <span class="pipeline-title">Agent Pipeline</span>
-        <span id="pipeline-summary" class="pipeline-summary">7 agents standing by</span>
-      </div>
-      <ol id="pipeline-nodes" class="pipeline-nodes"></ol>
-    </section>
+      <div class="sidebar-section-label">City Operations</div>
 
-    <div id="error-banner" class="error-banner" role="alert" hidden>
-      <div>
-        <strong>Unable to reach Ticket API</strong>
-        <p id="error-message">Failed to fetch tickets from http://localhost:8000/tickets.</p>
+      <nav class="sidebar-nav" aria-label="Operations modules">
+        <button
+          class="sidebar-link is-active"
+          type="button"
+          data-nav="live"
+          aria-current="page"
+          data-tooltip="Live Operations"
+        >
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          <span class="sidebar-link-text">Live Operations</span>
+        </button>
+
+        <button
+          class="sidebar-link"
+          type="button"
+          data-nav="map"
+          data-tooltip="Incident Map"
+        >
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/></svg>
+          <span class="sidebar-link-text">Incident Map</span>
+        </button>
+
+        <button
+          class="sidebar-link"
+          type="button"
+          data-nav="agents"
+          data-tooltip="AI Agent Monitoring"
+        >
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></svg>
+          <span class="sidebar-link-text">AI Agent Monitoring</span>
+        </button>
+
+        <button
+          class="sidebar-link"
+          type="button"
+          data-nav="review"
+          data-tooltip="Review Queue"
+        >
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span class="sidebar-link-text">Review Queue</span>
+          <span id="review-nav-badge" class="tab-badge" hidden>0</span>
+        </button>
+
+        <button
+          class="sidebar-link"
+          type="button"
+          data-nav="analytics"
+          data-tooltip="Analytics"
+        >
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+          <span class="sidebar-link-text">Analytics</span>
+        </button>
+
+        <button
+          class="sidebar-link"
+          type="button"
+          data-nav="track"
+          data-tooltip="Ticket Tracking"
+        >
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span class="sidebar-link-text">Ticket Tracking</span>
+        </button>
+
+        <button
+          class="sidebar-link"
+          type="button"
+          data-nav="settings"
+          data-tooltip="Settings"
+        >
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span class="sidebar-link-text">Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-meta-chip">
+          <span class="section-label">CIVICLENS Platform</span>
+          <span class="mono-meta">City Intelligence UI</span>
+        </div>
       </div>
-      <div class="error-actions">
-        <button id="error-demo-btn" class="btn-primary" type="button">Load demo data</button>
-        <button id="retry-btn" class="btn-secondary" type="button">Retry</button>
+    </aside>
+
+    <!-- Main Workspace Column -->
+    <div class="main-column">
+      <!-- Top Navigation Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button
+            id="mobile-menu-btn"
+            class="btn btn-icon mobile-menu-btn"
+            type="button"
+            aria-label="Open navigation menu"
+            aria-controls="sidebar"
+            aria-expanded="false"
+          >
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+          </button>
+
+          <div class="topbar-title-block">
+            <div class="breadcrumb mono-meta">
+              <span>City Operations</span>
+              <span aria-hidden="true">/</span>
+              <span id="breadcrumb-current">Live Operations</span>
+            </div>
+            <h1 id="topbar-page-title" class="topbar-page-title">Live Operations</h1>
+          </div>
+        </div>
+
+        <div class="topbar-controls">
+          <div class="control-field city-control">
+            <label class="sr-only" for="city-selector">Select operational city</label>
+            <svg class="icon city-pin-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            <select id="city-selector" class="select-field select-field--compact" aria-label="Operational city">
+              <option value="Bengaluru" selected>Bengaluru (Mock City)</option>
+              <option value="Mumbai">Mumbai (Preview)</option>
+              <option value="Delhi NCR">Delhi NCR (Preview)</option>
+              <option value="Hyderabad">Hyderabad (Preview)</option>
+            </select>
+          </div>
+
+          <div class="poll-status" aria-live="polite">
+            <span id="status-dot" class="status-dot" aria-hidden="true"></span>
+            <span id="poll-label" class="mono-meta">Connecting…</span>
+          </div>
+
+          <span id="last-updated-label" class="last-updated mono-meta">Last sync: —</span>
+
+          <button id="load-demo-btn" class="btn btn-primary" type="button">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+            <span id="load-demo-label">Mock mode</span>
+          </button>
+          <button id="clear-demo-btn" class="btn btn-secondary" type="button" hidden>
+            Exit mock
+          </button>
+          <button id="refresh-btn" class="btn btn-secondary" type="button" aria-label="Refresh issues" data-tooltip="Refresh now">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/></svg>
+          </button>
+
+          <div class="notif-wrapper">
+            <button
+              id="notifications-btn"
+              class="btn btn-icon notif-btn"
+              type="button"
+              aria-expanded="false"
+              aria-controls="notifications-popover"
+              aria-label="Open notifications"
+              data-tooltip="Notifications"
+            >
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+              <span id="notif-badge" class="notif-badge" hidden>0</span>
+            </button>
+
+            <div
+              id="notifications-popover"
+              class="notif-popover dialog-surface"
+              role="region"
+              aria-label="Recent notifications"
+              hidden
+            >
+              <div class="notif-popover-head">
+                <strong>Operational Alerts</strong>
+                <button id="notif-clear-btn" class="btn-link" type="button">Clear</button>
+              </div>
+              <ul id="notif-list" class="notif-list">
+                <li class="notif-empty">No recent alerts.</li>
+              </ul>
+            </div>
+          </div>
+
+          <button
+            id="theme-toggle-btn"
+            class="btn btn-icon"
+            type="button"
+            aria-pressed="false"
+            aria-label="Switch to light theme"
+            data-tooltip="Toggle theme"
+          >
+            <span id="theme-icon" class="icon-slot" aria-hidden="true">
+              <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+            </span>
+          </button>
+
+          <div class="operator-chip" title="Duty Operator (Placeholder)">
+            <span class="operator-avatar" aria-hidden="true">OP</span>
+            <span class="operator-name">Duty Operator</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="workspace-scroll">
+        <div id="error-banner" class="error-banner" role="alert" hidden>
+          <div class="error-banner-copy">
+            <strong>Unable to reach live issue endpoint</strong>
+            <p id="error-message">Failed to fetch issues.</p>
+          </div>
+          <div class="error-actions">
+            <button id="error-demo-btn" class="btn btn-primary" type="button">Enable mock mode</button>
+            <button id="retry-btn" class="btn btn-secondary" type="button">Retry</button>
+          </div>
+        </div>
+
+        <main class="main-content">
+          <!-- VIEW 1: LIVE OPERATIONS (COMMAND CENTRE + INCIDENT INTELLIGENCE) -->
+          <section id="view-live" class="view-section">
+            <div class="live-subnav" role="tablist" aria-label="Live Operations workspaces">
+              <button
+                id="subtab-overview"
+                class="live-subtab is-active"
+                type="button"
+                role="tab"
+                aria-selected="true"
+                aria-controls="live-subview-overview"
+                data-subview="overview"
+              >
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                <span>Command Overview</span>
+              </button>
+              <button
+                id="subtab-intel"
+                class="live-subtab"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                aria-controls="live-subview-intelligence"
+                data-subview="intelligence"
+              >
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/></svg>
+                <span>Incident Intelligence</span>
+                <span id="subtab-intel-count" class="subtab-count mono-meta">0</span>
+              </button>
+            </div>
+
+            <div id="live-subview-overview" class="live-subview" role="tabpanel" aria-labelledby="subtab-overview">
+            <!-- Command Centre Overview -->
+            <section class="command-overview" aria-labelledby="command-heading">
+              <div class="command-overview-copy">
+                <span class="section-label">Command Centre Overview</span>
+                <h2 id="command-heading" class="command-heading">City Operations Command Centre</h2>
+                <p class="command-subtitle">
+                  Real-time civic intelligence, incident monitoring and municipal response.
+                </p>
+              </div>
+
+              <dl class="command-meta-strip">
+                <div class="command-meta-item">
+                  <dt>Active City</dt>
+                  <dd id="overview-city" class="mono-meta">Bengaluru</dd>
+                </div>
+                <div class="command-meta-item">
+                  <dt>Operational Date</dt>
+                  <dd id="overview-date" class="mono-meta">—</dd>
+                </div>
+                <div class="command-meta-item">
+                  <dt>Monitoring</dt>
+                  <dd id="overview-monitoring" class="mono-meta">Initializing…</dd>
+                </div>
+                <div class="command-meta-item">
+                  <dt>Synchronization</dt>
+                  <dd id="overview-sync" class="mono-meta">Awaiting sync</dd>
+                </div>
+              </dl>
+            </section>
+
+            <!-- 5 KPI Cards -->
+            <section id="kpi-grid" class="kpi-grid" aria-label="Operational key performance indicators">
+              <article class="kpi-card">
+                <div class="kpi-head">
+                  <span class="kpi-label">Total Incidents</span>
+                  <span class="kpi-icon kpi-icon--info" aria-hidden="true">
+                    <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+                  </span>
+                </div>
+                <strong id="kpi-total" class="kpi-value">0</strong>
+                <span id="kpi-total-meta" class="kpi-meta mono-meta">Awaiting data</span>
+              </article>
+
+              <article class="kpi-card">
+                <div class="kpi-head">
+                  <span class="kpi-label">Critical Incidents</span>
+                  <span class="kpi-icon kpi-icon--critical" aria-hidden="true">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                  </span>
+                </div>
+                <strong id="kpi-high" class="kpi-value">0</strong>
+                <span id="kpi-high-meta" class="kpi-meta mono-meta">Severity 4–5 / HIGH+</span>
+              </article>
+
+              <article class="kpi-card">
+                <div class="kpi-head">
+                  <span class="kpi-label">Pending Reviews</span>
+                  <span class="kpi-icon kpi-icon--warning" aria-hidden="true">
+                    <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+                  </span>
+                </div>
+                <strong id="kpi-review" class="kpi-value">0</strong>
+                <span id="kpi-review-meta" class="kpi-meta mono-meta">Flagged for triage</span>
+              </article>
+
+              <article class="kpi-card">
+                <div class="kpi-head">
+                  <span class="kpi-label">Duplicate Reports</span>
+                  <span class="kpi-icon kpi-icon--muted" aria-hidden="true">
+                    <svg class="icon" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                  </span>
+                </div>
+                <strong id="kpi-duplicates" class="kpi-value">0</strong>
+                <span id="kpi-duplicates-meta" class="kpi-meta mono-meta">VERITAS spatial match</span>
+              </article>
+
+              <article class="kpi-card">
+                <div class="kpi-head">
+                  <span class="kpi-label">Average Severity</span>
+                  <span class="kpi-icon kpi-icon--accent" aria-hidden="true">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+                  </span>
+                </div>
+                <strong id="kpi-avg" class="kpi-value">0.0</strong>
+                <span id="kpi-avg-meta" class="kpi-meta mono-meta">1–5 normalized scale</span>
+              </article>
+            </section>
+
+            <!-- Compact Agent Execution Status -->
+            <section class="pipeline-strip" aria-label="Compact agent execution status">
+              <div class="pipeline-header">
+                <span class="section-label">Agent Execution Status</span>
+                <span id="pipeline-summary" class="pipeline-summary mono-meta">7 agents standing by</span>
+              </div>
+              <ol id="pipeline-nodes" class="pipeline-nodes"></ol>
+            </section>
+
+            <!-- Operational Overview: Activity & Department Workload -->
+            <section class="analytics-grid" aria-label="Operational overview metrics">
+              <article class="panel chart-panel">
+                <div class="panel-header">
+                  <div>
+                    <h3 class="section-heading">Incident Activity Overview</h3>
+                    <p class="panel-subtitle">Category breakdown across active reports</p>
+                  </div>
+                </div>
+
+                <div id="donut-skeleton" class="skeleton skeleton-chart" aria-hidden="true"></div>
+                <div id="donut-container" class="donut-layout" hidden>
+                  <svg
+                    id="category-donut"
+                    class="donut-svg"
+                    viewBox="0 0 180 180"
+                    role="img"
+                    aria-label="Donut chart of incidents by category"
+                  ></svg>
+                  <ul id="donut-legend" class="donut-legend"></ul>
+                </div>
+                <p id="donut-empty" class="chart-empty" hidden>No incident category data available.</p>
+              </article>
+
+              <article class="panel chart-panel">
+                <div class="panel-header">
+                  <div>
+                    <h3 class="section-heading">Department Workload Summary</h3>
+                    <p class="panel-subtitle">Routed incident load by municipal unit</p>
+                  </div>
+                </div>
+
+                <div id="dept-skeleton" class="skeleton skeleton-chart" aria-hidden="true"></div>
+                <div id="dept-bars" class="dept-bars" hidden></div>
+                <p id="dept-empty" class="chart-empty" hidden>No department workload data available.</p>
+              </article>
+            </section>
+
+            <!-- Operational Overview: Recent Incident Activity + Incident Map -->
+            <section class="workspace-grid">
+              <section class="panel table-panel" aria-labelledby="tickets-heading">
+                <div class="panel-header table-panel-header">
+                  <div>
+                    <h3 id="tickets-heading" class="section-heading">Recent Incident Activity</h3>
+                    <p id="table-count" class="panel-subtitle mono-meta">0 incidents</p>
+                  </div>
+
+                  <div class="filter-bar">
+                    <button id="open-intel-shortcut" class="btn btn-secondary" type="button">
+                      <span>Incident Intelligence</span>
+                      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                    </button>
+                    <div class="control-field control-search">
+                      <label class="sr-only" for="search-input">Search incidents</label>
+                      <svg class="icon search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                      <input
+                        id="search-input"
+                        class="input-field input-field--search"
+                        type="search"
+                        placeholder="Search ticket, address, dept…"
+                        autocomplete="off"
+                      />
+                    </div>
+
+                    <div class="control-field">
+                      <label for="category-filter">Category</label>
+                      <select id="category-filter" class="select-field" name="category">
+                        <option value="all">All categories</option>
+                      </select>
+                    </div>
+
+                    <div class="control-field">
+                      <label for="sort-select">Sort</label>
+                      <select id="sort-select" class="select-field" name="sort">
+                        <option value="newest">Newest first</option>
+                        <option value="severity_desc">Highest severity</option>
+                        <option value="severity_asc">Lowest severity</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="table-skeleton" class="table-skeleton" aria-hidden="true">
+                  <div class="skeleton skeleton-row"></div>
+                  <div class="skeleton skeleton-row"></div>
+                  <div class="skeleton skeleton-row"></div>
+                  <div class="skeleton skeleton-row"></div>
+                </div>
+
+                <div id="empty-state" class="empty-state" hidden>
+                  <div class="empty-illustration" aria-hidden="true">
+                    <svg viewBox="0 0 120 84" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <circle cx="60" cy="42" r="34" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.25" stroke-dasharray="3 3" />
+                      <circle cx="60" cy="42" r="21" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.25" />
+                      <circle class="pulse-ring" cx="60" cy="42" r="10" stroke="#3B82F6" stroke-width="1.75" />
+                      <circle cx="60" cy="42" r="3.5" fill="#22D3EE" />
+                      <path d="M22 66H98" stroke="currentColor" stroke-opacity="0.2" stroke-width="1.5" stroke-linecap="round" />
+                    </svg>
+                  </div>
+                  <p class="empty-title">No live incidents recorded</p>
+                  <p id="empty-description" class="empty-copy">
+                    Polling for incoming civic reports. Submit a report via Ticket API or enable mock mode to simulate arrivals.
+                  </p>
+                  <button id="empty-demo-btn" class="btn btn-primary" type="button">
+                    Enable mock mode
+                  </button>
+                </div>
+
+                <div
+                  id="table-wrapper"
+                  class="table-wrapper"
+                  tabindex="0"
+                  role="region"
+                  aria-labelledby="tickets-table-caption"
+                  hidden
+                >
+                  <table class="data-table">
+                    <caption id="tickets-table-caption" class="sr-only">
+                      Civic incidents with ticket ID, category, department, severity, address, status, and relative time
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Ticket</th>
+                        <th scope="col">Category</th>
+                        <th scope="col">Department</th>
+                        <th scope="col">Severity</th>
+                        <th scope="col">Address</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Time</th>
+                      </tr>
+                    </thead>
+                    <tbody id="tickets-tbody"></tbody>
+                  </table>
+                </div>
+              </section>
+
+              <section id="map-panel" class="panel map-panel" aria-labelledby="map-heading">
+                <div class="panel-header">
+                  <div>
+                    <h3 id="map-heading" class="section-heading">Incident Map</h3>
+                    <p id="map-count" class="panel-subtitle mono-meta">0 markers plotted</p>
+                  </div>
+
+                  <div class="severity-legend" aria-label="Severity marker legend">
+                    <span class="legend-item"><i class="dot sev-1"></i>1</span>
+                    <span class="legend-item"><i class="dot sev-2"></i>2</span>
+                    <span class="legend-item"><i class="dot sev-3"></i>3</span>
+                    <span class="legend-item"><i class="dot sev-4"></i>4</span>
+                    <span class="legend-item"><i class="dot sev-5"></i>5</span>
+                  </div>
+                </div>
+
+                <div id="overview-map-slot" class="map-slot">
+                  <div id="map-frame" class="map-frame">
+                    <div id="map" role="application" aria-label="Map of civic incidents"></div>
+                    <div id="map-empty-overlay" class="map-empty-overlay" hidden>
+                      No geolocated incidents for the current filter.
+                    </div>
+                  </div>
+                </div>
+              </section>
+            </section>
+
+            <!-- System Health Panel -->
+            <section class="panel health-panel" aria-labelledby="health-heading">
+              <div class="panel-header">
+                <div>
+                  <h3 id="health-heading" class="section-heading">System Health</h3>
+                  <p class="panel-subtitle">Verified telemetry for orchestration, persistence, and ticketing services</p>
+                </div>
+                <span id="health-checked-at" class="mono-meta panel-subtitle">Last checked: —</span>
+              </div>
+
+              <div class="health-grid">
+                <article class="health-card">
+                  <div class="health-card-top">
+                    <span class="health-service">n8n Automation</span>
+                    <span id="health-n8n-badge" class="health-badge is-unverified">Unverified</span>
+                  </div>
+                  <p id="health-n8n-detail" class="health-detail mono-meta">No public health endpoint configured</p>
+                </article>
+
+                <article class="health-card">
+                  <div class="health-card-top">
+                    <span class="health-service">Supabase Database</span>
+                    <span id="health-supabase-badge" class="health-badge is-unverified">Not configured</span>
+                  </div>
+                  <p id="health-supabase-detail" class="health-detail mono-meta">No public URL/key in config.js</p>
+                </article>
+
+                <article class="health-card">
+                  <div class="health-card-top">
+                    <span class="health-service">Ticket API</span>
+                    <span id="health-ticketapi-badge" class="health-badge is-unverified">Checking…</span>
+                  </div>
+                  <p id="health-ticketapi-detail" class="health-detail mono-meta">Probing /health</p>
+                </article>
+              </div>
+            </section>
+            </div>
+
+            <!-- DEDICATED SUBVIEW: INCIDENT INTELLIGENCE (MILESTONE 03) -->
+            <div
+              id="live-subview-intelligence"
+              class="live-subview"
+              role="tabpanel"
+              aria-labelledby="subtab-intel"
+              hidden
+            >
+              <!-- A. Incident Overview Header -->
+              <section class="intel-header panel" aria-labelledby="intel-heading">
+                <div class="intel-header-main">
+                  <div>
+                    <span class="section-label">Live Incident Intelligence</span>
+                    <h2 id="intel-heading" class="command-heading">Incident Intelligence</h2>
+                    <p class="command-subtitle">
+                      Real-time incident triage, multi-facet filtering, severity analysis, and municipal dispatch audit.
+                    </p>
+                  </div>
+
+                  <div class="intel-status-strip">
+                    <div class="intel-stat-chip">
+                      <span class="intel-stat-label">City</span>
+                      <strong id="intel-city" class="mono-meta">Bengaluru</strong>
+                    </div>
+                    <div class="intel-stat-chip">
+                      <span class="intel-stat-label">Mode</span>
+                      <strong id="intel-mode-badge" class="intel-mode-pill mono-meta">Live</strong>
+                    </div>
+                    <div class="intel-stat-chip">
+                      <span class="intel-stat-label">Last Sync</span>
+                      <strong id="intel-sync" class="mono-meta">Awaiting sync</strong>
+                    </div>
+                    <div class="intel-stat-chip">
+                      <span class="intel-stat-label">Visible</span>
+                      <strong id="intel-visible-count" class="mono-meta">0 / 0</strong>
+                    </div>
+                    <div class="intel-stat-chip">
+                      <span class="intel-stat-label">Active Filters</span>
+                      <strong id="intel-filter-count" class="mono-meta">0</strong>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- D. Incident Priority Cards -->
+              <section class="priority-grid" aria-label="Incident priority quick filters">
+                <button
+                  id="prio-critical"
+                  class="priority-card priority-card--critical"
+                  type="button"
+                  aria-pressed="false"
+                  data-priority="critical"
+                >
+                  <div class="priority-card-top">
+                    <span class="priority-card-title">Critical Incidents</span>
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                  </div>
+                  <strong id="prio-critical-count" class="priority-card-value">0</strong>
+                  <span class="priority-card-meta mono-meta">Severity 5 / CRITICAL</span>
+                </button>
+
+                <button
+                  id="prio-high"
+                  class="priority-card priority-card--high"
+                  type="button"
+                  aria-pressed="false"
+                  data-priority="high"
+                >
+                  <div class="priority-card-top">
+                    <span class="priority-card-title">High-Priority Incidents</span>
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+                  </div>
+                  <strong id="prio-high-count" class="priority-card-value">0</strong>
+                  <span class="priority-card-meta mono-meta">Severity 4 / HIGH</span>
+                </button>
+
+                <button
+                  id="prio-pending"
+                  class="priority-card priority-card--warning"
+                  type="button"
+                  aria-pressed="false"
+                  data-priority="pending"
+                >
+                  <div class="priority-card-top">
+                    <span class="priority-card-title">Pending Verification</span>
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </div>
+                  <strong id="prio-pending-count" class="priority-card-value">0</strong>
+                  <span class="priority-card-meta mono-meta">needs_review = true</span>
+                </button>
+
+                <button
+                  id="prio-received"
+                  class="priority-card priority-card--info"
+                  type="button"
+                  aria-pressed="false"
+                  data-priority="received"
+                >
+                  <div class="priority-card-top">
+                    <span class="priority-card-title">Newly Received</span>
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                  </div>
+                  <strong id="prio-received-count" class="priority-card-value">0</strong>
+                  <span class="priority-card-meta mono-meta">Processing or newly arrived</span>
+                </button>
+              </section>
+
+              <!-- B. Advanced Incident Filters + C. Incident Intelligence Table -->
+              <section class="panel intel-table-panel" aria-labelledby="intel-table-heading">
+                <div class="panel-header">
+                  <div>
+                    <h3 id="intel-table-heading" class="section-heading">Incident Stream</h3>
+                    <p id="intel-table-subtitle" class="panel-subtitle mono-meta">0 matching incidents</p>
+                  </div>
+                  <button
+                    id="intel-clear-filters-btn"
+                    class="btn btn-secondary"
+                    type="button"
+                    disabled
+                  >
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                    <span>Clear all filters</span>
+                  </button>
+                </div>
+
+                <div class="intel-filter-grid" role="search" aria-label="Incident intelligence filters">
+                  <div class="intel-filter-field intel-filter-search">
+                    <label for="intel-search-input">Search</label>
+                    <div class="control-search">
+                      <svg class="icon search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                      <input
+                        id="intel-search-input"
+                        class="input-field input-field--search"
+                        type="search"
+                        placeholder="ID, ticket ID, description, address…"
+                        autocomplete="off"
+                      />
+                    </div>
+                  </div>
+
+                  <div class="intel-filter-field">
+                    <label for="intel-severity-filter">Severity</label>
+                    <select id="intel-severity-filter" class="select-field">
+                      <option value="all">All severities</option>
+                      <option value="critical">Critical (5)</option>
+                      <option value="high">High (4)</option>
+                      <option value="medium">Medium (3)</option>
+                      <option value="low">Low (1–2)</option>
+                    </select>
+                  </div>
+
+                  <div class="intel-filter-field">
+                    <label for="intel-category-filter">Category</label>
+                    <select id="intel-category-filter" class="select-field">
+                      <option value="all">All categories</option>
+                      <option value="road_damage">Road Damage</option>
+                      <option value="garbage">Garbage</option>
+                      <option value="waterlogging">Waterlogging</option>
+                      <option value="public_assets">Public Assets</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </div>
+
+                  <div class="intel-filter-field">
+                    <label for="intel-status-filter">Status</label>
+                    <select id="intel-status-filter" class="select-field">
+                      <option value="all">All statuses</option>
+                      <option value="received">Received</option>
+                      <option value="ticketed">Ticketed</option>
+                      <option value="duplicate">Duplicate</option>
+                      <option value="needs_review">Needs Review</option>
+                      <option value="failed">Failed</option>
+                    </select>
+                  </div>
+
+                  <div class="intel-filter-field">
+                    <label for="intel-department-filter">Department</label>
+                    <select id="intel-department-filter" class="select-field">
+                      <option value="all">All departments</option>
+                    </select>
+                  </div>
+
+                  <div class="intel-filter-field">
+                    <label for="intel-date-filter">Date Range</label>
+                    <select id="intel-date-filter" class="select-field">
+                      <option value="all">All dates</option>
+                      <option value="1h">Last 1 hour</option>
+                      <option value="24h">Last 24 hours</option>
+                      <option value="7d">Last 7 days</option>
+                      <option value="30d">Last 30 days</option>
+                    </select>
+                  </div>
+
+                  <div class="intel-filter-field">
+                    <label for="intel-sort-select">Sort By</label>
+                    <select id="intel-sort-select" class="select-field">
+                      <option value="time_desc">Reported time (Newest)</option>
+                      <option value="time_asc">Reported time (Oldest)</option>
+                      <option value="severity_desc">Severity (Highest)</option>
+                      <option value="severity_asc">Severity (Lowest)</option>
+                      <option value="status_asc">Status (A–Z)</option>
+                      <option value="status_desc">Status (Z–A)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div id="intel-skeleton" class="table-skeleton" aria-hidden="true">
+                  <div class="skeleton skeleton-row"></div>
+                  <div class="skeleton skeleton-row"></div>
+                  <div class="skeleton skeleton-row"></div>
+                  <div class="skeleton skeleton-row"></div>
+                  <div class="skeleton skeleton-row"></div>
+                </div>
+
+                <div id="intel-error-state" class="empty-state" hidden>
+                  <p class="empty-title">Live incident endpoint unavailable</p>
+                  <p id="intel-error-copy" class="empty-copy">
+                    Could not fetch incidents from the configured backend endpoint.
+                  </p>
+                  <div class="error-actions">
+                    <button id="intel-error-mock-btn" class="btn btn-primary" type="button">Enable mock mode</button>
+                    <button id="intel-error-retry-btn" class="btn btn-secondary" type="button">Retry</button>
+                  </div>
+                </div>
+
+                <div id="intel-empty-state" class="empty-state" hidden>
+                  <p class="empty-title">No matching incidents</p>
+                  <p id="intel-empty-copy" class="empty-copy">
+                    No incidents match the active filters.
+                  </p>
+                  <div class="error-actions">
+                    <button id="intel-empty-clear-btn" class="btn btn-secondary" type="button" hidden>
+                      Clear all filters
+                    </button>
+                    <button id="intel-empty-mock-btn" class="btn btn-primary" type="button" hidden>
+                      Enable mock mode
+                    </button>
+                  </div>
+                </div>
+
+                <div
+                  id="intel-table-wrapper"
+                  class="table-wrapper table-wrapper--intel"
+                  tabindex="0"
+                  role="region"
+                  aria-labelledby="intel-table-caption"
+                  hidden
+                >
+                  <table class="data-table data-table--intel">
+                    <caption id="intel-table-caption" class="sr-only">
+                      Incident intelligence table with ID, description, category, location, severity, status, department, reported time, and actions
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Incident ID</th>
+                        <th scope="col">Incident Description</th>
+                        <th scope="col">Category</th>
+                        <th scope="col">Location</th>
+                        <th scope="col">Severity</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Department</th>
+                        <th scope="col">Reported Time</th>
+                        <th scope="col">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody id="intel-tbody"></tbody>
+                  </table>
+                </div>
+
+                <div id="intel-pagination" class="pagination-bar" hidden>
+                  <span id="intel-page-info" class="mono-meta panel-subtitle">Showing 0–0 of 0</span>
+                  <div class="pagination-controls">
+                    <label class="sr-only" for="intel-page-size">Rows per page</label>
+                    <select id="intel-page-size" class="select-field select-field--sm">
+                      <option value="10" selected>10 / page</option>
+                      <option value="25">25 / page</option>
+                      <option value="50">50 / page</option>
+                    </select>
+                    <button id="intel-prev-btn" class="btn btn-secondary" type="button">Previous</button>
+                    <span id="intel-page-label" class="mono-meta">Page 1 of 1</span>
+                    <button id="intel-next-btn" class="btn btn-secondary" type="button">Next</button>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </section>
+
+          <!-- VIEW 1B: DEDICATED INCIDENT MAP (MILESTONE 04) -->
+          <section id="view-map" class="view-section" hidden aria-labelledby="mapview-heading">
+            <section class="panel mapview-header">
+              <div class="mapview-header-top">
+                <div>
+                  <span class="command-eyebrow">Geospatial Operations</span>
+                  <h2 id="mapview-heading" class="command-heading">Interactive City Incident Map</h2>
+                  <p class="command-subtitle">
+                    Operational spatial monitoring, severity clustering, coordinate validation, and synchronized incident inspection.
+                  </p>
+                </div>
+
+                <div
+                  class="mapview-toolbar"
+                  role="toolbar"
+                  aria-label="Map display controls"
+                  aria-controls="map"
+                >
+                  <button
+                    id="map-cluster-toggle"
+                    class="btn btn-secondary btn-toggle"
+                    type="button"
+                    aria-pressed="true"
+                  >
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="4"/><circle cx="17" cy="15" r="3"/><circle cx="7" cy="17" r="2"/></svg>
+                    <span>Clustering</span>
+                  </button>
+
+                  <button
+                    id="map-density-toggle"
+                    class="btn btn-secondary btn-toggle"
+                    type="button"
+                    aria-pressed="false"
+                  >
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>
+                    <span>Density Zones</span>
+                  </button>
+
+                  <button id="map-fit-btn" class="btn btn-secondary" type="button">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/></svg>
+                    <span>Fit Plotted</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="command-meta-strip command-meta-strip--5">
+                <div class="meta-cell">
+                  <span class="meta-cell-label">City</span>
+                  <strong id="mapview-city" class="mono-meta">Bengaluru</strong>
+                </div>
+                <div class="meta-cell">
+                  <span class="meta-cell-label">Mode</span>
+                  <strong id="mapview-mode-badge" class="intel-mode-pill mono-meta">Live</strong>
+                </div>
+                <div class="meta-cell">
+                  <span class="meta-cell-label">Last Sync</span>
+                  <strong id="mapview-sync" class="mono-meta">Awaiting sync</strong>
+                </div>
+                <div class="meta-cell">
+                  <span class="meta-cell-label">Plotted</span>
+                  <strong id="mapview-plotted-count" class="mono-meta">0 / 0</strong>
+                </div>
+                <div class="meta-cell">
+                  <span class="meta-cell-label">Excluded (No Coords)</span>
+                  <strong id="mapview-excluded-count" class="mono-meta">0</strong>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel mapview-filters" aria-label="Map incident filters">
+              <div class="mapview-filter-top">
+                <div class="mapview-filter-status">
+                  <strong id="map-result-count" class="mono-meta">0 incidents plotted</strong>
+                  <span id="map-active-filters" class="intel-active-pill mono-meta">0 active</span>
+                </div>
+
+                <button id="map-clear-filters-btn" class="btn btn-secondary" type="button" disabled>
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                  <span>Clear filters</span>
+                </button>
+              </div>
+
+              <div class="mapview-filter-grid">
+                <div class="intel-filter-field mapview-filter-search">
+                  <label class="field-label" for="map-search-input">Search Map Incidents</label>
+                  <div class="search-wrap">
+                    <svg class="icon search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    <input
+                      id="map-search-input"
+                      class="input-field input-field--search"
+                      type="search"
+                      placeholder="Incident ID, ticket ID, or description"
+                      autocomplete="off"
+                    />
+                  </div>
+                </div>
+
+                <div class="intel-filter-field">
+                  <label class="field-label" for="map-severity-filter">Severity</label>
+                  <select id="map-severity-filter" class="select-field">
+                    <option value="all">All severities</option>
+                    <option value="critical">Critical (5)</option>
+                    <option value="high">High (4)</option>
+                    <option value="medium">Medium (3)</option>
+                    <option value="low">Low (1–2)</option>
+                  </select>
+                </div>
+
+                <div class="intel-filter-field">
+                  <label class="field-label" for="map-category-filter">Category</label>
+                  <select id="map-category-filter" class="select-field">
+                    <option value="all">All categories</option>
+                    <option value="road_damage">Road Damage</option>
+                    <option value="garbage">Garbage</option>
+                    <option value="waterlogging">Waterlogging</option>
+                    <option value="public_assets">Public Assets</option>
+                    <option value="other">Other</option>
+                  </select>
+                </div>
+
+                <div class="intel-filter-field">
+                  <label class="field-label" for="map-status-filter">Status</label>
+                  <select id="map-status-filter" class="select-field">
+                    <option value="all">All statuses</option>
+                    <option value="received">Received</option>
+                    <option value="ticketed">Ticketed</option>
+                    <option value="duplicate">Duplicate</option>
+                    <option value="needs_review">Needs Review</option>
+                    <option value="failed">Failed</option>
+                  </select>
+                </div>
+
+                <div class="intel-filter-field">
+                  <label class="field-label" for="map-department-filter">Department</label>
+                  <select id="map-department-filter" class="select-field">
+                    <option value="all">All departments</option>
+                  </select>
+                </div>
+              </div>
+            </section>
+
+            <section class="mapview-workspace">
+              <div id="mapview-stage" class="panel mapview-stage">
+                <div class="mapview-stage-bar">
+                  <div class="severity-legend severity-legend--map" aria-label="Map severity marker legend">
+                    <span class="legend-item"><i class="dot dot--map-sev-5"></i>Critical (5)</span>
+                    <span class="legend-item"><i class="dot dot--map-sev-4"></i>High (4)</span>
+                    <span class="legend-item"><i class="dot dot--map-sev-3"></i>Medium (3)</span>
+                    <span class="legend-item"><i class="dot dot--map-low"></i>Low (1–2)</span>
+                  </div>
+                  <span id="mapview-zoom-readout" class="mono-meta panel-subtitle">Zoom: 12</span>
+                </div>
+
+                <div id="map-notice-banner" class="map-notice-banner" role="status" hidden>
+                  <span id="map-notice-text"></span>
+                  <button id="map-notice-clear-btn" class="btn btn-secondary btn-row-action" type="button" hidden>
+                    Clear filters
+                  </button>
+                </div>
+
+                <div id="mapview-map-slot" class="map-slot map-slot--full"></div>
+
+                <!-- Docked / Floating Marker Preview Card -->
+                <article
+                  id="map-preview-card"
+                  class="map-preview-card"
+                  aria-label="Selected map incident preview"
+                  hidden
+                >
+                  <div class="map-preview-header">
+                    <div>
+                      <span class="drawer-eyebrow">Selected Marker</span>
+                      <h3 id="preview-id" class="mono-meta">—</h3>
+                    </div>
+                    <button
+                      id="preview-close-btn"
+                      class="btn btn-icon drawer-close"
+                      type="button"
+                      aria-label="Close marker preview"
+                    >
+                      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                    </button>
+                  </div>
+
+                  <div class="drawer-badges">
+                    <span id="preview-severity" class="drawer-sev-badge">Severity</span>
+                    <span id="preview-severity-label" class="severity-source-tag" hidden>—</span>
+                    <span id="preview-status" class="status-pill">received</span>
+                  </div>
+
+                  <p id="preview-description" class="map-preview-desc">—</p>
+
+                  <dl class="map-preview-meta">
+                    <div>
+                      <dt>Category</dt>
+                      <dd id="preview-category">—</dd>
+                    </div>
+                    <div>
+                      <dt>Ticket ID</dt>
+                      <dd id="preview-ticket-id" class="mono-meta">—</dd>
+                    </div>
+                    <div class="map-preview-full">
+                      <dt>Location</dt>
+                      <dd id="preview-address">—</dd>
+                    </div>
+                    <div>
+                      <dt>Department</dt>
+                      <dd id="preview-department">—</dd>
+                    </div>
+                    <div>
+                      <dt>Reported</dt>
+                      <dd id="preview-time" class="mono-meta">—</dd>
+                    </div>
+                  </dl>
+
+                  <div class="map-preview-actions">
+                    <button id="preview-inspect-btn" class="btn btn-primary" type="button">
+                      Inspect incident
+                    </button>
+                    <button id="preview-zoom-btn" class="btn btn-secondary" type="button">
+                      Zoom to incident
+                    </button>
+                  </div>
+                </article>
+              </div>
+
+              <!-- Geographic Intelligence Aside -->
+              <aside class="panel mapview-intel-aside" aria-labelledby="geo-intel-heading">
+                <div class="panel-header">
+                  <div>
+                    <h3 id="geo-intel-heading" class="section-heading">Geographic Intelligence</h3>
+                    <p class="panel-subtitle">Metrics strictly from validated coordinates</p>
+                  </div>
+                </div>
+
+                <div class="geo-stats-grid">
+                  <div class="geo-stat-card">
+                    <span class="meta-cell-label">Valid Coords</span>
+                    <strong id="geo-valid-count" class="geo-stat-val">0</strong>
+                  </div>
+                  <div class="geo-stat-card">
+                    <span class="meta-cell-label">Critical Plotted</span>
+                    <strong id="geo-critical-count" class="geo-stat-val">0</strong>
+                  </div>
+                  <div class="geo-stat-card">
+                    <span class="meta-cell-label">Top Category</span>
+                    <strong id="geo-top-category" class="geo-stat-val geo-stat-val--text">—</strong>
+                  </div>
+                  <div class="geo-stat-card">
+                    <span class="meta-cell-label">No Valid Coords</span>
+                    <strong id="geo-excluded-count" class="geo-stat-val">0</strong>
+                  </div>
+                </div>
+
+                <div class="geo-summary-block">
+                  <h4 class="geo-subheading">Spatial Clustering Summary</h4>
+                  <p id="geo-summary-copy" class="panel-subtitle">
+                    Waiting for geolocated incident telemetry.
+                  </p>
+                  <ul id="geo-cluster-list" class="geo-cluster-list"></ul>
+                </div>
+
+                <p id="geo-unlocated-note" class="geo-footnote mono-meta">
+                  Coordinate validation rejects missing values, out-of-range coordinates, and (0, 0) placeholders.
+                </p>
+              </aside>
+            </section>
+          </section>
+
+          <!-- VIEW 1C: AI AGENT MONITORING (MILESTONE 06) -->
+          <section id="view-agents" class="view-section" hidden aria-labelledby="agents-view-heading">
+            <section class="panel agents-header">
+              <div class="agents-header-top">
+                <div>
+                  <span class="command-eyebrow">Workflow Architecture &amp; Observability</span>
+                  <h2 id="agents-view-heading" class="command-heading">AI Agent Monitoring</h2>
+                  <p class="command-subtitle">
+                    End-to-end 7-agent CIVICLENS processing architecture, incident workflow log telemetry, and execution diagnostics.
+                  </p>
+                </div>
+                <span id="agents-scope-pill" class="intel-mode-pill mono-meta">LIVE TELEMETRY</span>
+              </div>
+
+              <div class="command-meta-strip">
+                <div class="meta-cell">
+                  <span class="meta-cell-label">Mode</span>
+                  <strong id="agents-mode-badge" class="intel-mode-pill mono-meta">LIVE</strong>
+                </div>
+                <div class="meta-cell">
+                  <span class="meta-cell-label">n8n Execution API</span>
+                  <strong id="agents-n8n-api-state" class="mono-meta">Unverified (No Public API)</strong>
+                </div>
+                <div class="meta-cell">
+                  <span class="meta-cell-label">Metrics Source</span>
+                  <strong id="agents-data-source" class="mono-meta">Incident workflow_log</strong>
+                </div>
+                <div class="meta-cell">
+                  <span class="meta-cell-label">Last Sync</span>
+                  <strong id="agents-sync" class="mono-meta">Awaiting sync</strong>
+                </div>
+              </div>
+
+              <div id="agents-integration-banner" class="agents-info-banner" role="status">
+                <strong>Read-only workflow boundary:</strong> Direct n8n <code>/api/v1/executions</code> credentials are not stored in browser <code>config.js</code>, and <code>ticket-api</code> exposes no execution proxy. Telemetry reflects only normalized incident <code>workflow_log</code> records without fabricating timings or missing statuses.
+              </div>
+            </section>
+
+            <!-- Operational Metrics Strip -->
+            <section class="kpi-grid" aria-label="Operational execution metrics">
+              <article class="kpi-card">
+                <span class="kpi-label">Actual Executions / Events</span>
+                <strong id="agents-kpi-total" class="kpi-value">0</strong>
+                <span id="agents-kpi-scope-note" class="kpi-meta mono-meta">Live workflow logs</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-label">Successful Executions</span>
+                <strong id="agents-kpi-success" class="kpi-value">0</strong>
+                <span class="kpi-meta mono-meta">Completed steps</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-label">Failed / Error Events</span>
+                <strong id="agents-kpi-failed" class="kpi-value">0</strong>
+                <span class="kpi-meta mono-meta">Explicit error / failed state</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-label">Success Rate</span>
+                <strong id="agents-kpi-rate" class="kpi-value">Not Available</strong>
+                <span class="kpi-meta mono-meta">Requires completed or failed runs</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-label">Average Duration</span>
+                <strong id="agents-kpi-duration" class="kpi-value">Not Available</strong>
+                <span id="agents-kpi-duration-note" class="kpi-meta mono-meta">No timing metrics in payload</span>
+              </article>
+            </section>
+
+            <!-- Ordered Workflow Pipeline Visualization -->
+            <section class="panel" aria-labelledby="agents-flow-heading">
+              <div class="panel-header">
+                <div>
+                  <h3 id="agents-flow-heading" class="section-heading">Processing Architecture Pipeline</h3>
+                  <p class="panel-subtitle">Ordered directional execution path across the 7 CIVICLENS workflow agents. Select any stage to inspect details.</p>
+                </div>
+              </div>
+              <ol id="agents-flow-list" class="agents-flow-list" aria-label="Ordered CIVICLENS AI workflow agents"></ol>
+            </section>
+
+            <!-- 7 Agent Cards + Detail Inspector -->
+            <section class="agents-workspace">
+              <div class="agents-cards-col">
+                <div id="agents-cards-grid" class="agents-cards-grid" aria-label="7 CIVICLENS workflow agents"></div>
+              </div>
+
+              <aside id="agent-detail-panel" class="panel agent-detail-panel" aria-labelledby="agent-detail-name">
+                <div class="agent-detail-header">
+                  <div>
+                    <span id="agent-detail-step" class="drawer-eyebrow">STAGE 01</span>
+                    <h3 id="agent-detail-name" class="agent-detail-title">INTAKE</h3>
+                  </div>
+                  <span id="agent-detail-status" class="status-pill">Unverified</span>
+                </div>
+
+                <p id="agent-detail-role" class="panel-subtitle">Citizen submission intake</p>
+
+                <dl class="geo-stats-grid agent-detail-metrics">
+                  <div class="geo-stat-card">
+                    <span class="meta-cell-label">Executions</span>
+                    <strong id="agent-detail-execs" class="geo-stat-val">0</strong>
+                  </div>
+                  <div class="geo-stat-card">
+                    <span class="meta-cell-label">Successful</span>
+                    <strong id="agent-detail-success" class="geo-stat-val">0</strong>
+                  </div>
+                  <div class="geo-stat-card">
+                    <span class="meta-cell-label">Failed</span>
+                    <strong id="agent-detail-failed" class="geo-stat-val">0</strong>
+                  </div>
+                  <div class="geo-stat-card">
+                    <span class="meta-cell-label">Avg Duration</span>
+                    <strong id="agent-detail-duration" class="geo-stat-val geo-stat-val--text">Not Available</strong>
+                  </div>
+                </dl>
+
+                <div class="agent-detail-block">
+                  <span class="field-label">Last Execution Timestamp</span>
+                  <p id="agent-detail-last" class="mono-meta agent-detail-copy">Not Available</p>
+                </div>
+
+                <div class="agent-detail-block">
+                  <span class="field-label">Latest Error Information</span>
+                  <p id="agent-detail-error" class="agent-detail-error mono-meta">None recorded</p>
+                </div>
+
+                <div class="agent-detail-block">
+                  <span class="field-label">Associated Incidents</span>
+                  <div id="agent-detail-incidents" class="agent-detail-incidents"></div>
+                </div>
+
+                <div class="agent-detail-block">
+                  <span class="field-label">Recent Workflow Log Events</span>
+                  <ul id="agent-detail-events" class="agent-detail-events"></ul>
+                </div>
+              </aside>
+            </section>
+
+            <!-- Execution Monitoring & Event Log Explorer -->
+            <section class="panel" aria-labelledby="agents-exec-heading">
+              <div class="panel-header">
+                <div>
+                  <h3 id="agents-exec-heading" class="section-heading">Execution &amp; Workflow Event Monitor</h3>
+                  <p id="agents-exec-count" class="panel-subtitle mono-meta">0 execution records</p>
+                </div>
+                <div class="intel-table-actions">
+                  <span id="agents-exec-active" class="intel-active-pill mono-meta">0 active</span>
+                  <button id="agents-exec-clear-btn" class="btn btn-secondary" type="button" disabled>
+                    Clear filters
+                  </button>
+                </div>
+              </div>
+
+              <p id="agents-exec-api-note" class="drawer-capability-note mono-meta">
+                n8n Execution ID, Workflow Name, Start/Completion Duration, and Failed Node appear only when present in connected backend payloads; fields absent from incident logs display Not Available.
+              </p>
+
+              <div class="agents-exec-filter-grid">
+                <div class="intel-filter-field">
+                  <label class="field-label" for="agents-exec-search">Search Events</label>
+                  <div class="search-wrap">
+                    <svg class="icon search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    <input
+                      id="agents-exec-search"
+                      class="input-field input-field--search"
+                      type="search"
+                      placeholder="Incident ID, ticket ID, detail, or error"
+                      autocomplete="off"
+                    />
+                  </div>
+                </div>
+
+                <div class="intel-filter-field">
+                  <label class="field-label" for="agents-exec-status">Execution Status</label>
+                  <select id="agents-exec-status" class="select-field">
+                    <option value="all">All statuses</option>
+                    <option value="success">Success</option>
+                    <option value="failed">Failed</option>
+                    <option value="running">Running</option>
+                    <option value="waiting">Waiting</option>
+                  </select>
+                </div>
+
+                <div class="intel-filter-field">
+                  <label class="field-label" for="agents-exec-agent">Agent Stage</label>
+                  <select id="agents-exec-agent" class="select-field">
+                    <option value="all">All 7 agents</option>
+                    <option value="INTAKE">INTAKE</option>
+                    <option value="ATLAS">ATLAS</option>
+                    <option value="VISION">VISION</option>
+                    <option value="SCOUT">SCOUT</option>
+                    <option value="SENTINEL">SENTINEL</option>
+                    <option value="VERITAS">VERITAS</option>
+                    <option value="ROUTER">ROUTER</option>
+                  </select>
+                </div>
+
+                <div class="intel-filter-field">
+                  <label class="field-label" for="agents-exec-date">Date Range</label>
+                  <select id="agents-exec-date" class="select-field">
+                    <option value="all">All available time</option>
+                    <option value="1h">Last 1 hour</option>
+                    <option value="24h">Last 24 hours</option>
+                    <option value="7d">Last 7 days</option>
+                  </select>
+                </div>
+              </div>
+
+              <div id="agents-exec-empty" class="empty-state" hidden>
+                <p class="empty-title">No execution telemetry available</p>
+                <p id="agents-exec-empty-copy" class="empty-copy">
+                  No matching n8n executions or workflow_log events are available for the active filters.
+                </p>
+              </div>
+
+              <div
+                id="agents-exec-table-wrapper"
+                class="table-wrapper table-wrapper--exec"
+                tabindex="0"
+                role="region"
+                aria-labelledby="agents-exec-caption"
+              >
+                <table class="data-table">
+                  <caption id="agents-exec-caption" class="sr-only">
+                    Agent execution and workflow log records showing reference ID, workflow or incident, agent stage, status, timestamp, duration, error summary, and action
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Execution ID</th>
+                      <th scope="col">Workflow / Incident</th>
+                      <th scope="col">Agent</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Timestamp</th>
+                      <th scope="col">Duration</th>
+                      <th scope="col">Error / Detail</th>
+                      <th scope="col">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="agents-exec-tbody"></tbody>
+                </table>
+              </div>
+            </section>
+          </section>
+
+          <!-- VIEW 2: REVIEW & VERIFICATION CENTRE (MILESTONE 07) -->
+          <section id="view-review" class="view-section" hidden aria-labelledby="review-heading">
+            <section class="panel review-header">
+              <div class="review-header-top">
+                <div>
+                  <span class="command-eyebrow">Human-in-the-Loop Verification</span>
+                  <h2 id="review-heading" class="command-heading">Review &amp; Verification Centre</h2>
+                  <p id="review-subtitle" class="panel-subtitle mono-meta">
+                    Investigating AI-flagged, low-confidence, incomplete, and duplicate reports
+                  </p>
+                </div>
+                <div class="review-header-pills">
+                  <span id="review-mode-badge" class="intel-mode-pill mono-meta">LIVE</span>
+                  <div id="review-webhook-pill" class="webhook-pill mono-meta">
+                    Review webhook: Not connected
+                  </div>
+                </div>
+              </div>
+
+              <div id="review-demo-note" class="agents-info-banner" hidden>
+                <strong>DEMO / SIMULATED Queue:</strong> Reviewing client-side mock incidents. Decisions require a live configured <code>REVIEW_WEBHOOK_URL</code> and are disabled in mock mode.
+              </div>
+
+              <div class="kpi-grid" aria-label="Review centre summary metrics">
+                <article class="kpi-card">
+                  <span class="kpi-label">Pending Reviews</span>
+                  <strong id="review-kpi-pending" class="kpi-value">0</strong>
+                  <span class="kpi-meta mono-meta">needs_review = true</span>
+                </article>
+                <article class="kpi-card">
+                  <span class="kpi-label">High-Severity Reviews</span>
+                  <strong id="review-kpi-highsev" class="kpi-value">0</strong>
+                  <span class="kpi-meta mono-meta">Eligible severity 4–5</span>
+                </article>
+                <article class="kpi-card">
+                  <span class="kpi-label">Potential Duplicates</span>
+                  <strong id="review-kpi-duplicates" class="kpi-value">0</strong>
+                  <span class="kpi-meta mono-meta">Flagged or parent-linked</span>
+                </article>
+                <article class="kpi-card">
+                  <span class="kpi-label">Incomplete Reports</span>
+                  <strong id="review-kpi-incomplete" class="kpi-value">0</strong>
+                  <span class="kpi-meta mono-meta">Missing photo, coords, or AI</span>
+                </article>
+                <article class="kpi-card">
+                  <span class="kpi-label">Reviewed Records</span>
+                  <strong id="review-kpi-reviewed" class="kpi-value">0</strong>
+                  <span class="kpi-meta mono-meta">Actual backend audit history</span>
+                </article>
+              </div>
+            </section>
+
+            <!-- Filters -->
+            <section class="panel review-filters" aria-label="Review queue filters">
+              <div class="mapview-filter-top">
+                <div class="mapview-filter-status">
+                  <strong id="review-result-count" class="mono-meta">0 review-eligible records</strong>
+                  <span id="review-active-filters" class="intel-active-pill mono-meta">0 active</span>
+                </div>
+                <button id="review-clear-filters-btn" class="btn btn-secondary" type="button" disabled>
+                  Clear filters
+                </button>
+              </div>
+
+              <div class="review-filter-grid">
+                <div class="intel-filter-field review-filter-search">
+                  <label class="field-label" for="review-search">Search Queue</label>
+                  <div class="search-wrap">
+                    <svg class="icon search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    <input
+                      id="review-search"
+                      class="input-field input-field--search"
+                      type="search"
+                      placeholder="Incident ID, ticket ID, description, or address"
+                      autocomplete="off"
+                    />
+                  </div>
+                </div>
+
+                <div class="intel-filter-field">
+                  <label class="field-label" for="review-severity">Severity</label>
+                  <select id="review-severity" class="select-field">
+                    <option value="all">All severities</option>
+                    <option value="critical">Critical (5)</option>
+                    <option value="high">High (4)</option>
+                    <option value="medium">Medium (3)</option>
+                    <option value="low">Low (1–2)</option>
+                  </select>
+                </div>
+
+                <div class="intel-filter-field">
+                  <label class="field-label" for="review-category">Category</label>
+                  <select id="review-category" class="select-field">
+                    <option value="all">All categories</option>
+                    <option value="road_damage">Road Damage</option>
+                    <option value="garbage">Garbage</option>
+                    <option value="waterlogging">Waterlogging</option>
+                    <option value="public_assets">Public Assets</option>
+                    <option value="other">Other</option>
+                  </select>
+                </div>
+
+                <div class="intel-filter-field">
+                  <label class="field-label" for="review-reason">Review Reason</label>
+                  <select id="review-reason" class="select-field">
+                    <option value="all">All reasons</option>
+                    <option value="flagged_needs_review">Flagged needs_review</option>
+                    <option value="low_ai_confidence">Low AI confidence (&lt;70%)</option>
+                    <option value="potential_duplicate">Potential duplicate</option>
+                    <option value="incomplete_record">Incomplete data</option>
+                    <option value="processing_exception">Workflow exception</option>
+                  </select>
+                </div>
+
+                <div class="intel-filter-field">
+                  <label class="field-label" for="review-dup-filter">Duplicate Status</label>
+                  <select id="review-dup-filter" class="select-field">
+                    <option value="all">All records</option>
+                    <option value="duplicate_only">Potential duplicates only</option>
+                    <option value="non_duplicate">Non-duplicates only</option>
+                  </select>
+                </div>
+
+                <div class="intel-filter-field">
+                  <label class="field-label" for="review-department">Department</label>
+                  <select id="review-department" class="select-field">
+                    <option value="all">All departments</option>
+                  </select>
+                </div>
+
+                <div class="intel-filter-field">
+                  <label class="field-label" for="review-date">Date Range</label>
+                  <select id="review-date" class="select-field">
+                    <option value="all">All dates</option>
+                    <option value="1h">Last 1 hour</option>
+                    <option value="24h">Last 24 hours</option>
+                    <option value="7d">Last 7 days</option>
+                  </select>
+                </div>
+              </div>
+            </section>
+
+            <!-- Master-Detail Review Queue + Verification Workspace -->
+            <section class="review-workspace">
+              <div class="panel review-queue-panel">
+                <div id="review-empty" class="empty-state" hidden>
+                  <p class="empty-title">No records require review</p>
+                  <p id="review-empty-copy" class="empty-copy">
+                    No matching incidents are flagged for review, low-confidence, incomplete, or duplicate.
+                  </p>
+                </div>
+
+                <div
+                  id="review-table-wrapper"
+                  class="table-wrapper table-wrapper--review"
+                  tabindex="0"
+                  role="region"
+                  aria-labelledby="review-table-caption"
+                >
+                  <table class="data-table data-table--review">
+                    <caption id="review-table-caption" class="sr-only">
+                      Priority-ordered review queue with ID, description, category, severity, AI confidence, location, review reason, duplicate flag, reported time, status, and inspect action
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">ID</th>
+                        <th scope="col">Description</th>
+                        <th scope="col">Category</th>
+                        <th scope="col">Severity</th>
+                        <th scope="col">AI Conf.</th>
+                        <th scope="col">Location</th>
+                        <th scope="col">Review Reason</th>
+                        <th scope="col">Duplicate</th>
+                        <th scope="col">Reported</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody id="review-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Focused Verification & Duplicate Workspace -->
+              <aside id="review-workspace-panel" class="panel review-inspector-panel" aria-labelledby="rv-id">
+                <div id="rv-empty-selection" class="empty-state">
+                  <p class="empty-title">Select a review item</p>
+                  <p class="empty-copy">
+                    Choose an incident from the queue to inspect AI evidence, duplicate context, and verification controls.
+                  </p>
+                </div>
+
+                <div id="rv-detail-body" class="rv-detail-body" hidden>
+                  <div class="rv-inspector-header">
+                    <div>
+                      <span class="drawer-eyebrow">Verification Workspace</span>
+                      <h3 id="rv-id" class="agent-detail-title">—</h3>
+                      <span id="rv-human-badge" class="rv-distinction-tag mono-meta">AI-Flagged · Awaiting Human Verification</span>
+                    </div>
+                    <div class="rv-header-btns">
+                      <button id="rv-open-drawer-btn" class="btn btn-secondary btn-row-action" type="button">
+                        Full Drawer
+                      </button>
+                      <button id="rv-locate-btn" class="btn btn-secondary btn-row-action" type="button">
+                        Locate Map
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="drawer-badges">
+                    <span id="rv-severity" class="drawer-sev-badge">Severity</span>
+                    <span id="rv-severity-source" class="severity-source-tag" hidden>—</span>
+                    <span id="rv-status" class="status-pill">received</span>
+                    <span id="rv-confidence-badge" class="category-chip mono-meta">Confidence: N/A</span>
+                  </div>
+
+                  <div id="rv-media" class="drawer-media"></div>
+                  <p id="rv-description" class="drawer-description-box">—</p>
+
+                  <dl class="drawer-meta-grid">
+                    <div>
+                      <dt>AI Classification</dt>
+                      <dd id="rv-ai-class">—</dd>
+                    </div>
+                    <div>
+                      <dt>Assigned Department</dt>
+                      <dd id="rv-department">—</dd>
+                    </div>
+                    <div class="drawer-meta-full">
+                      <dt>Severity Reasoning (AI)</dt>
+                      <dd id="rv-severity-reason">—</dd>
+                    </div>
+                    <div class="drawer-meta-full">
+                      <dt>Location &amp; Coordinates</dt>
+                      <dd id="rv-coords" class="mono-meta">—</dd>
+                    </div>
+                  </dl>
+
+                  <div class="agent-detail-block">
+                    <span class="field-label">Missing-Data Warnings</span>
+                    <ul id="rv-warnings-list" class="drawer-warnings-list"></ul>
+                  </div>
+
+                  <!-- Duplicate Investigation -->
+                  <section id="rv-dup-section" class="drawer-section" aria-label="Duplicate investigation">
+                    <h4 class="drawer-section-title">Duplicate Investigation</h4>
+                    <dl class="drawer-meta-grid">
+                      <div>
+                        <dt>Duplicate Flag</dt>
+                        <dd id="rv-dup-status">Not flagged</dd>
+                      </div>
+                      <div>
+                        <dt>Parent Incident</dt>
+                        <dd id="rv-dup-parent" class="mono-meta">None</dd>
+                      </div>
+                      <div class="drawer-meta-full">
+                        <dt>Location / Time Comparison</dt>
+                        <dd id="rv-dup-comparison">—</dd>
+                      </div>
+                    </dl>
+                    <button id="rv-dup-inspect-btn" class="btn btn-secondary btn-row-action" type="button" hidden>
+                      Inspect parent incident
+                    </button>
+                  </section>
+
+                  <!-- Existing Workflow History -->
+                  <section class="drawer-section" aria-label="Workflow history summary">
+                    <h4 class="drawer-section-title">AI Workflow History</h4>
+                    <ul id="rv-workflow-events" class="agent-detail-events"></ul>
+                  </section>
+
+                  <!-- Human Review Decisions -->
+                  <section id="rv-decisions-section" class="drawer-section drawer-actions-card" aria-label="Review decisions">
+                    <div class="drawer-section-head">
+                      <h4 class="drawer-section-title">Human Review Decisions</h4>
+                      <span id="rv-decision-mode-tag" class="mono-meta panel-subtitle">Preview only</span>
+                    </div>
+
+                    <div class="intel-filter-field">
+                      <label class="field-label" for="rv-category-select">Category Classification Override</label>
+                      <select id="rv-category-select" class="select-field select-field--sm">
+                        <option value="road_damage">Road Damage</option>
+                        <option value="garbage">Garbage</option>
+                        <option value="waterlogging">Waterlogging</option>
+                        <option value="public_assets">Public Assets</option>
+                        <option value="other">Other</option>
+                      </select>
+                    </div>
+
+                    <div class="rv-decision-grid">
+                      <button id="rv-btn-approve" class="btn btn-approve btn-row-action" type="button">
+                        Approve / Verify
+                      </button>
+                      <button id="rv-btn-request-info" class="btn btn-secondary btn-row-action" type="button">
+                        Request more info
+                      </button>
+                      <button id="rv-btn-reject" class="btn btn-reject btn-row-action" type="button">
+                        Reject invalid
+                      </button>
+                      <button id="rv-btn-confirm-dup" class="btn btn-secondary btn-row-action" type="button">
+                        Confirm duplicate
+                      </button>
+                      <button id="rv-btn-escalate" class="btn btn-secondary btn-row-action" type="button">
+                        Escalate manual
+                      </button>
+                    </div>
+
+                    <p id="rv-decision-note" class="drawer-capability-note mono-meta"></p>
+
+                    <div id="rv-confirm-box" class="drawer-confirm-box" hidden>
+                      <p id="rv-confirm-text" class="drawer-confirm-text"></p>
+                      <div class="drawer-confirm-actions">
+                        <button id="rv-confirm-cancel" class="btn btn-secondary btn-row-action" type="button">
+                          Cancel
+                        </button>
+                        <button id="rv-confirm-proceed" class="btn btn-primary btn-row-action" type="button">
+                          Confirm decision
+                        </button>
+                      </div>
+                    </div>
+
+                    <p id="rv-action-status" class="drawer-action-status mono-meta" role="status" hidden></p>
+                  </section>
+
+                  <!-- Review Audit History -->
+                  <section id="rv-audit-section" class="drawer-section" aria-label="Review audit history">
+                    <h4 class="drawer-section-title">Human Review Audit History</h4>
+                    <ol id="rv-audit-list" class="agent-detail-events"></ol>
+                  </section>
+                </div>
+              </aside>
+            </section>
+          </section>
+
+          <!-- VIEW 2B: ANALYTICS & INSIGHTS (MILESTONE 08) -->
+          <section id="view-analytics" class="view-section" hidden aria-labelledby="analytics-heading">
+            <section class="panel an-header">
+              <div class="an-header-top">
+                <div>
+                  <span class="command-eyebrow">Operational Intelligence</span>
+                  <h2 id="analytics-heading" class="command-heading">Analytics &amp; Insights</h2>
+                  <p class="command-subtitle">
+                    Severity patterns, incident volume trends, department workload, spatial distribution, and computed operational insights.
+                  </p>
+                </div>
+
+                <div class="an-controls">
+                  <span id="an-mode-badge" class="intel-mode-pill mono-meta">LIVE</span>
+                  <div class="intel-filter-field">
+                    <label class="field-label" for="an-range-select">Date Range</label>
+                    <select id="an-range-select" class="select-field select-field--sm">
+                      <option value="24h">Last 24 hours</option>
+                      <option value="7d">Last 7 days</option>
+                      <option value="30d" selected>Last 30 days</option>
+                      <option value="90d">Last 90 days</option>
+                      <option value="all">All available</option>
+                      <option value="custom">Custom date range</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div id="an-custom-range" class="an-custom-range" hidden>
+                <div class="intel-filter-field">
+                  <label class="field-label" for="an-date-start">Start Date</label>
+                  <input id="an-date-start" class="input-field" type="date" />
+                </div>
+                <div class="intel-filter-field">
+                  <label class="field-label" for="an-date-end">End Date</label>
+                  <input id="an-date-end" class="input-field" type="date" />
+                </div>
+                <button id="an-apply-custom-btn" class="btn btn-primary btn-row-action" type="button">
+                  Apply range
+                </button>
+              </div>
+
+              <div class="command-meta-strip">
+                <div class="meta-cell">
+                  <span class="meta-cell-label">Period Window</span>
+                  <strong id="an-period-label" class="mono-meta">Last 30 days</strong>
+                </div>
+                <div class="meta-cell">
+                  <span class="meta-cell-label">Prior Period Comparison</span>
+                  <strong id="an-delta-label" class="mono-meta">N/A</strong>
+                </div>
+                <div class="meta-cell">
+                  <span class="meta-cell-label">Timestamp Coverage</span>
+                  <strong id="an-ts-coverage" class="mono-meta">0 / 0 valid</strong>
+                </div>
+                <div class="meta-cell">
+                  <span class="meta-cell-label">Last Sync</span>
+                  <strong id="an-sync" class="mono-meta">Awaiting sync</strong>
+                </div>
+              </div>
+
+              <div id="an-demo-banner" class="agents-info-banner" hidden>
+                <strong>DEMO / SIMULATED Analytics:</strong> Metrics below are computed strictly from client-side mock incidents and do not represent live municipal telemetry.
+              </div>
+              <div id="an-error-banner" class="agents-info-banner" hidden>
+                <strong>Live Analytics Unavailable:</strong> Cannot load live incident data while the backend API is unreachable. Enable mock mode or reconnect Ticket API.
+              </div>
+            </section>
+
+            <!-- 6 KPI Summary Cards -->
+            <section class="kpi-grid an-kpi-grid" aria-label="Analytics period metrics">
+              <article class="kpi-card">
+                <span class="kpi-label">Incidents in Period</span>
+                <strong id="an-kpi-total" class="kpi-value">0</strong>
+                <span id="an-kpi-total-meta" class="kpi-meta mono-meta">Selected window</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-label">Critical / High Severity</span>
+                <strong id="an-kpi-highsev" class="kpi-value">0</strong>
+                <span id="an-kpi-highsev-meta" class="kpi-meta mono-meta">Severity 4–5 share</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-label">Verified / Reviewed</span>
+                <strong id="an-kpi-reviewed" class="kpi-value">0</strong>
+                <span id="an-kpi-reviewed-meta" class="kpi-meta mono-meta">Actual audit history only</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-label">Duplicate Rate</span>
+                <strong id="an-kpi-duprate" class="kpi-value">N/A</strong>
+                <span id="an-kpi-duprate-meta" class="kpi-meta mono-meta">0 flagged duplicates</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-label">Average Severity</span>
+                <strong id="an-kpi-avgsev" class="kpi-value">N/A</strong>
+                <span id="an-kpi-avgsev-meta" class="kpi-meta mono-meta">1–5 normalized scale</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-label">Department Workload</span>
+                <strong id="an-kpi-depts" class="kpi-value">0</strong>
+                <span id="an-kpi-depts-meta" class="kpi-meta mono-meta">Active units</span>
+              </article>
+            </section>
+
+            <!-- Time-Based Intelligence -->
+            <section class="an-charts-grid">
+              <section class="panel" aria-labelledby="an-volume-heading">
+                <div class="panel-header">
+                  <div>
+                    <h3 id="an-volume-heading" class="section-heading">Incident Volume &amp; Severity Over Time</h3>
+                    <p id="an-volume-readout" class="panel-subtitle mono-meta">Hover or focus any time bar for breakdown</p>
+                  </div>
+                  <div class="severity-legend severity-legend--map" aria-label="Severity stack legend">
+                    <span class="legend-item"><i class="dot dot--map-sev-5"></i>5</span>
+                    <span class="legend-item"><i class="dot dot--map-sev-4"></i>4</span>
+                    <span class="legend-item"><i class="dot dot--map-sev-3"></i>3</span>
+                    <span class="legend-item"><i class="dot dot--map-low"></i>1–2</span>
+                  </div>
+                </div>
+                <div id="an-volume-empty" class="empty-state" hidden>
+                  <p class="empty-title">No time-series data</p>
+                  <p class="empty-copy">No timestamped incidents fall inside the selected date range.</p>
+                </div>
+                <div id="an-volume-wrap" class="an-svg-wrap">
+                  <svg id="an-volume-svg" class="an-svg-chart" viewBox="0 0 640 220" role="img" aria-label="Incident volume and severity stacked chart over time"></svg>
+                </div>
+              </section>
+
+              <section class="panel" aria-labelledby="an-hourly-heading">
+                <div class="panel-header">
+                  <div>
+                    <h3 id="an-hourly-heading" class="section-heading">Hour-of-Day Reporting Pattern</h3>
+                    <p id="an-hourly-readout" class="panel-subtitle mono-meta">Local report hour distribution (00–23)</p>
+                  </div>
+                </div>
+                <div id="an-hourly-empty" class="empty-state" hidden>
+                  <p class="empty-title">Pattern unavailable</p>
+                  <p class="empty-copy">Insufficient valid incident timestamps to determine hourly reporting patterns.</p>
+                </div>
+                <div id="an-hourly-wrap" class="an-svg-wrap">
+                  <svg id="an-hourly-svg" class="an-svg-chart" viewBox="0 0 640 220" role="img" aria-label="Hour of day incident frequency bar chart"></svg>
+                </div>
+              </section>
+            </section>
+
+            <!-- Category Trends + Geographic Insights + Calculated Insights -->
+            <section class="an-middle-grid">
+              <section class="panel" aria-labelledby="an-cat-heading">
+                <div class="panel-header">
+                  <div>
+                    <h3 id="an-cat-heading" class="section-heading">Category Distribution &amp; High-Severity Share</h3>
+                    <p class="panel-subtitle">Category volume and S4–5 escalation frequency in selected range</p>
+                  </div>
+                </div>
+                <div id="an-cat-empty" class="empty-state" hidden>
+                  <p class="empty-title">No category data</p>
+                  <p class="empty-copy">Adjust date range or load incidents to inspect category trends.</p>
+                </div>
+                <div id="an-cat-list" class="an-cat-list"></div>
+              </section>
+
+              <section class="panel" aria-labelledby="an-geo-heading">
+                <div class="panel-header">
+                  <div>
+                    <h3 id="an-geo-heading" class="section-heading">Geographic Concentration</h3>
+                    <p id="an-geo-subtitle" class="panel-subtitle mono-meta">0 / 0 geolocated</p>
+                  </div>
+                  <button id="an-open-map-btn" class="btn btn-secondary btn-row-action" type="button">
+                    Open Incident Map
+                  </button>
+                </div>
+                <p id="an-geo-note" class="drawer-capability-note mono-meta">
+                  Coordinate proximity buckets (~1.1 km) are observational summaries only — not statistically validated hotspots.
+                </p>
+                <ul id="an-geo-clusters" class="geo-cluster-list"></ul>
+              </section>
+
+              <section class="panel" aria-labelledby="an-insights-heading">
+                <div class="panel-header">
+                  <div>
+                    <h3 id="an-insights-heading" class="section-heading">Calculated Insights</h3>
+                    <p class="panel-subtitle">Traceable findings computed strictly from filtered data</p>
+                  </div>
+                </div>
+                <ul id="an-insights-list" class="an-insights-list"></ul>
+              </section>
+            </section>
+
+            <!-- Department Performance Table -->
+            <section class="panel" aria-labelledby="an-dept-heading">
+              <div class="panel-header">
+                <div>
+                  <h3 id="an-dept-heading" class="section-heading">Department Workload &amp; Performance</h3>
+                  <p class="panel-subtitle">Volume, severity mix, active status load, review audit counts, and measured resolution times</p>
+                </div>
+              </div>
+              <div id="an-dept-empty" class="empty-state" hidden>
+                <p class="empty-title">No department workload records</p>
+                <p class="empty-copy">No incidents match the selected period window.</p>
+              </div>
+              <div
+                id="an-dept-table-wrapper"
+                class="table-wrapper table-wrapper--analytics"
+                tabindex="0"
+                role="region"
+                aria-labelledby="an-dept-caption"
+              >
+                <table class="data-table data-table--analytics">
+                  <caption id="an-dept-caption" class="sr-only">
+                    Department workload, severity breakdown, open count, review status, duplicate count, audited reviews, and resolution time
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Department</th>
+                      <th scope="col">Volume</th>
+                      <th scope="col">High Sev (4–5)</th>
+                      <th scope="col">Open / Processing</th>
+                      <th scope="col">Needs Review</th>
+                      <th scope="col">Duplicates</th>
+                      <th scope="col">Reviewed (Audit)</th>
+                      <th scope="col">Resolution Time</th>
+                    </tr>
+                  </thead>
+                  <tbody id="an-dept-tbody"></tbody>
+                </table>
+              </div>
+            </section>
+          </section>
+
+          <!-- VIEW 3: TICKET TRACKING & CITIZEN EXPERIENCE -->
+          <section id="view-track" class="view-section" hidden>
+            <section class="panel track-panel">
+              <div class="panel-header track-header-bar">
+                <div>
+                  <h2 class="section-heading">Ticket Tracking &amp; Citizen Status</h2>
+                  <p class="panel-subtitle">
+                    Follow civic ticket progress with plain-language updates, department routing, and verified timestamps
+                  </p>
+                </div>
+                <div class="intel-header-meta" aria-label="Ticket tracking status">
+                  <span class="intel-meta-chip">
+                    <span class="meta-dot is-info" aria-hidden="true"></span>
+                    <span id="track-city">Bengaluru</span>
+                  </span>
+                  <span id="track-mode-badge" class="intel-meta-chip is-demo">Connecting…</span>
+                  <span id="track-api-badge" class="intel-meta-chip">Ticket API: Checking</span>
+                  <span class="intel-meta-chip mono-meta">
+                    Sync: <strong id="track-sync">Awaiting sync</strong>
+                  </span>
+                </div>
+              </div>
+
+              <div id="track-demo-banner" class="agents-info-banner" hidden>
+                <strong>DEMO / SIMULATED Mode Active:</strong> Displaying simulated civic tickets. Live Ticket API status updates are disabled in demo mode.
+              </div>
+
+              <form id="track-form" class="track-form" role="search" aria-label="Track civic ticket">
+                <label class="sr-only" for="track-input">Ticket ID</label>
+                <div class="track-input-wrap">
+                  <input
+                    id="track-input"
+                    class="input-field mono-input"
+                    type="text"
+                    placeholder="Enter ticket ID (e.g. TKT-2001 or TKT-1001)"
+                    autocomplete="off"
+                    spellcheck="false"
+                  />
+                  <button
+                    id="track-clear-btn"
+                    class="track-clear-btn"
+                    type="button"
+                    aria-label="Clear ticket search"
+                    hidden
+                  >
+                    &times;
+                  </button>
+                </div>
+                <button id="track-submit-btn" class="btn btn-primary" type="submit">Track Ticket</button>
+              </form>
+
+              <div class="track-directory-bar">
+                <span id="track-directory-hint" class="mono-meta">No ticket selected</span>
+                <div id="track-samples" class="track-samples" hidden></div>
+              </div>
+
+              <div id="track-loading" class="track-loading-state" role="status" hidden>
+                <span class="track-spinner" aria-hidden="true"></span>
+                <span>Checking Ticket API for the latest ticket record…</span>
+              </div>
+
+              <div id="track-error" class="track-error-banner" role="alert" hidden>
+                <strong>Ticket lookup error</strong>
+                <p id="track-error-copy" class="empty-copy"></p>
+              </div>
+
+              <div id="track-empty" class="empty-state">
+                <p class="empty-title">Enter a Ticket ID above to check progress</p>
+                <p class="empty-copy">
+                  Search using an issued Ticket ID (for example TKT-2001 in demo mode, or a live ticket ID from ticket-api).
+                </p>
+              </div>
+
+              <div id="track-not-found" class="empty-state" hidden>
+                <p class="empty-title">Ticket not found</p>
+                <p id="track-not-found-copy" class="empty-copy"></p>
+              </div>
+
+              <article id="track-result" class="track-workspace" hidden>
+                <div class="track-result track-citizen-card">
+                  <div class="track-result-header">
+                    <div>
+                      <span class="drawer-eyebrow">Citizen Ticket View</span>
+                      <h3 id="track-ticket-id">TKT-0000</h3>
+                    </div>
+                    <div class="drawer-badges">
+                      <span id="track-status-badge" class="status-pill">received</span>
+                      <span id="track-severity-badge" class="drawer-sev-badge">Severity</span>
+                    </div>
+                  </div>
+
+                  <div id="track-citizen-banner" class="track-citizen-banner">
+                    <div class="track-citizen-banner-head">
+                      <span class="track-stage-eyebrow">Current Ticket Stage</span>
+                      <span id="track-citizen-stage" class="track-stage-label">Submitted</span>
+                    </div>
+                    <p id="track-citizen-copy" class="track-citizen-copy"></p>
+                  </div>
+
+                  <dl class="drawer-meta-grid track-meta-grid">
+                    <div>
+                      <dt>Incident Category</dt>
+                      <dd id="track-category">—</dd>
+                    </div>
+                    <div>
+                      <dt>Assigned Department</dt>
+                      <dd id="track-department">—</dd>
+                    </div>
+                    <div>
+                      <dt>Submitted Date</dt>
+                      <dd id="track-submitted-at" class="mono-meta">—</dd>
+                    </div>
+                    <div>
+                      <dt>Last Updated</dt>
+                      <dd id="track-updated-at" class="mono-meta">—</dd>
+                    </div>
+                    <div class="drawer-meta-full">
+                      <dt>Incident Severity (Assessment, Separate from Status)</dt>
+                      <dd id="track-severity-reason">—</dd>
+                    </div>
+                    <div class="drawer-meta-full">
+                      <dt>Reported Location</dt>
+                      <dd id="track-address">—</dd>
+                    </div>
+                    <div class="drawer-meta-full">
+                      <dt>Issue Description</dt>
+                      <dd id="track-description">—</dd>
+                    </div>
+                  </dl>
+
+                  <section class="track-timeline-section" aria-label="Ticket progress timeline">
+                    <div class="track-timeline-head">
+                      <h4>Progress Timeline</h4>
+                      <span id="track-timeline-source" class="intel-meta-chip mono-meta">Current State</span>
+                    </div>
+                    <ol id="track-timeline" class="track-timeline"></ol>
+                    <p id="track-timeline-note" class="track-timeline-note"></p>
+                  </section>
+                </div>
+
+                <aside id="track-operator-panel" class="track-operator-panel" aria-label="Municipal operator controls">
+                  <div class="track-operator-head">
+                    <div>
+                      <span class="drawer-eyebrow">Municipal Operations</span>
+                      <h4>Operator Controls</h4>
+                    </div>
+                    <span id="track-op-mode-note" class="intel-meta-chip mono-meta">Read-Only</span>
+                  </div>
+
+                  <dl class="track-op-facts">
+                    <div>
+                      <dt>Linked Incident</dt>
+                      <dd id="track-op-incident-ref" class="mono-meta">—</dd>
+                    </div>
+                    <div>
+                      <dt>Verification State</dt>
+                      <dd id="track-op-review-state">—</dd>
+                    </div>
+                    <div>
+                      <dt>Ticket API Status</dt>
+                      <dd id="track-op-raw-status" class="mono-meta">—</dd>
+                    </div>
+                  </dl>
+
+                  <div class="track-op-actions">
+                    <button id="track-op-refresh-btn" class="btn btn-secondary btn-row-action" type="button">
+                      Refresh Ticket Details
+                    </button>
+                    <button id="track-op-drawer-btn" class="btn btn-secondary btn-row-action" type="button">
+                      Open Investigation Drawer
+                    </button>
+                    <button id="track-op-map-btn" class="btn btn-secondary btn-row-action" type="button">
+                      Locate on City Map
+                    </button>
+                    <button id="track-op-review-btn" class="btn btn-secondary btn-row-action" type="button">
+                      Open Review Centre
+                    </button>
+                  </div>
+
+                  <div class="track-op-divider"></div>
+
+                  <div id="track-op-status-group" class="drawer-action-group">
+                    <label class="field-label" for="track-op-status-select">Update Ticket Status (PATCH)</label>
+                    <div class="drawer-status-row">
+                      <select id="track-op-status-select" class="select-field select-field--sm">
+                        <option value="open">open</option>
+                        <option value="in_progress">in_progress</option>
+                        <option value="resolved">resolved</option>
+                        <option value="closed">closed</option>
+                      </select>
+                      <button id="track-op-status-btn" class="btn btn-primary btn-row-action" type="button">
+                        Update status
+                      </button>
+                    </div>
+                    <p id="track-op-api-note" class="drawer-capability-note mono-meta"></p>
+                  </div>
+
+                  <div id="track-op-confirm-box" class="drawer-confirm-box" hidden>
+                    <p id="track-op-confirm-text" class="drawer-confirm-text"></p>
+                    <div class="drawer-confirm-actions">
+                      <button id="track-op-confirm-cancel" class="btn btn-secondary btn-row-action" type="button">
+                        Cancel
+                      </button>
+                      <button id="track-op-confirm-proceed" class="btn btn-primary btn-row-action" type="button">
+                        Confirm update
+                      </button>
+                    </div>
+                  </div>
+
+                  <p
+                    id="track-op-status-msg"
+                    class="drawer-action-status mono-meta"
+                    role="status"
+                    aria-live="polite"
+                    hidden
+                  ></p>
+                </aside>
+              </article>
+            </section>
+          </section>
+
+          <!-- VIEW 4: SETTINGS & OPERATIONAL READINESS -->
+          <section id="view-settings" class="view-section" hidden>
+            <section class="panel settings-panel">
+              <div class="panel-header track-header-bar">
+                <div>
+                  <h2 class="section-heading">Settings &amp; Operational Readiness</h2>
+                  <p class="panel-subtitle">
+                    Inspect runtime configuration, live service connectivity, integration boundaries, and session workspace controls
+                  </p>
+                </div>
+                <div class="settings-header-actions">
+                  <span id="settings-mode-badge" class="intel-meta-chip is-demo">Checking…</span>
+                  <button id="settings-recheck-btn" class="btn btn-secondary" type="button">
+                    Re-check Health
+                  </button>
+                </div>
+              </div>
+
+              <div id="settings-auth-banner" class="agents-info-banner">
+                <strong>Pilot Scope &amp; Persistence Notice:</strong> Operator preferences below apply to this browser session only (no <code>localStorage</code> persistence or browser login/RBAC implemented). Endpoint URLs and public keys are read-only values loaded at startup from <code>dashboard/config.js</code>.
+              </div>
+
+              <div class="settings-grid">
+                <section class="settings-card" aria-labelledby="settings-controls-heading">
+                  <div class="settings-card-head">
+                    <h3 id="settings-controls-heading">Session Workspace Controls</h3>
+                    <span class="mono-meta">Immediate effect · In-memory only</span>
+                  </div>
+
+                  <div class="settings-control-list">
+                    <div class="settings-control-row">
+                      <div>
+                        <span class="settings-row-title">Interface Theme</span>
+                        <p class="settings-row-copy">Switches CSS design tokens and Leaflet map tiles across all views.</p>
+                      </div>
+                      <div class="settings-segmented" role="group" aria-label="Interface theme">
+                        <button id="settings-theme-dark" class="btn btn-secondary btn-row-action" type="button" aria-pressed="true">
+                          Dark
+                        </button>
+                        <button id="settings-theme-light" class="btn btn-secondary btn-row-action" type="button" aria-pressed="false">
+                          Light
+                        </button>
+                      </div>
+                    </div>
+
+                    <div class="settings-control-row">
+                      <div>
+                        <span class="settings-row-title">Data Stream Mode</span>
+                        <p class="settings-row-copy">Switch between live backend polling and client-side simulated incidents.</p>
+                      </div>
+                      <button id="settings-demo-toggle-btn" class="btn btn-secondary btn-row-action" type="button">
+                        Enable Demo Mode
+                      </button>
+                    </div>
+
+                    <div class="settings-control-row">
+                      <div>
+                        <label class="settings-row-title" for="settings-city-select">Operational City Scope</label>
+                        <p class="settings-row-copy">Display label and mock stream context (single-city feed filter).</p>
+                      </div>
+                      <select id="settings-city-select" class="select-field select-field--sm">
+                        <option value="Bengaluru">Bengaluru</option>
+                        <option value="Mumbai">Mumbai</option>
+                        <option value="Delhi NCR">Delhi NCR</option>
+                        <option value="Hyderabad">Hyderabad</option>
+                      </select>
+                    </div>
+
+                    <div class="settings-control-row">
+                      <div>
+                        <span class="settings-row-title">Polling &amp; Sync Cadence</span>
+                        <p class="settings-row-copy">Configured live polling and simulated arrival timers (read-only from config).</p>
+                      </div>
+                      <strong id="settings-poll-interval" class="mono-meta">10s live / 20s mock</strong>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="settings-card" aria-labelledby="settings-integrations-heading">
+                  <div class="settings-card-head">
+                    <h3 id="settings-integrations-heading">Backend Integration Readiness</h3>
+                    <span id="settings-health-checked" class="mono-meta">Checking…</span>
+                  </div>
+
+                  <dl class="settings-status-list">
+                    <div class="settings-status-row">
+                      <div>
+                        <dt>Ticket API (FastAPI)</dt>
+                        <dd id="settings-ticket-api-url" class="mono-meta">—</dd>
+                        <p class="settings-row-copy">Provides incident feed fallback, <code>GET /tickets/{id}</code>, and <code>PATCH /tickets/{id}/status</code>.</p>
+                      </div>
+                      <span id="settings-ticket-api-status" class="health-badge">Checking</span>
+                    </div>
+
+                    <div class="settings-status-row">
+                      <div>
+                        <dt>Supabase REST Database</dt>
+                        <dd id="settings-supabase-config" class="mono-meta">Not configured</dd>
+                        <p class="settings-row-copy">Uses public anon key only when set; service-role credentials are never bundled.</p>
+                      </div>
+                      <span id="settings-supabase-status" class="health-badge">Not configured</span>
+                    </div>
+
+                    <div class="settings-status-row">
+                      <div>
+                        <dt>Review Webhook (n8n)</dt>
+                        <dd id="settings-webhook-config" class="mono-meta">Not configured</dd>
+                        <p class="settings-row-copy">Enables human verification decision posts from Review Queue and Drawer when configured.</p>
+                      </div>
+                      <span id="settings-webhook-status" class="health-badge">Unconfigured</span>
+                    </div>
+
+                    <div class="settings-status-row">
+                      <div>
+                        <dt>n8n Pipeline Monitoring</dt>
+                        <dd class="mono-meta">Read-only log inference</dd>
+                        <p class="settings-row-copy">n8n does not expose a public health endpoint to the browser; agent availability is never inferred from dashboard uptime.</p>
+                      </div>
+                      <span id="settings-n8n-status" class="health-badge">Unverified</span>
+                    </div>
+                  </dl>
+                </section>
+              </div>
+
+              <section class="settings-card" aria-labelledby="settings-sync-heading">
+                <div class="settings-card-head">
+                  <h3 id="settings-sync-heading">Synchronization &amp; Runtime Verification</h3>
+                  <span class="mono-meta">Static config · dashboard/config.js</span>
+                </div>
+                <div class="command-meta-strip">
+                  <div class="meta-cell">
+                    <span class="meta-cell-label">Active Data Source</span>
+                    <strong id="settings-active-source" class="mono-meta">—</strong>
+                  </div>
+                  <div class="meta-cell">
+                    <span class="meta-cell-label">Last Successful Live Sync</span>
+                    <strong id="settings-last-success-sync" class="mono-meta">No live sync recorded</strong>
+                  </div>
+                  <div class="meta-cell">
+                    <span class="meta-cell-label">Navigation Routing</span>
+                    <strong class="mono-meta">Hash history (#view)</strong>
+                  </div>
+                  <div class="meta-cell">
+                    <span class="meta-cell-label">Configuration Edit Path</span>
+                    <strong class="mono-meta">dashboard/config.js</strong>
+                  </div>
+                </div>
+              </section>
+            </section>
+          </section>
+
+          <!-- LEGACY PLACEHOLDER (Kept hidden for DOM compatibility) -->
+          <section id="view-placeholder" class="view-section" hidden>
+            <section class="panel placeholder-panel">
+              <div class="placeholder-badge mono-meta">CIVICLENS Workspace</div>
+              <h2 id="placeholder-title" class="command-heading">Dedicated Module</h2>
+              <p id="placeholder-description" class="command-subtitle">
+                Live data for this capability is integrated into the active workspace views.
+              </p>
+              <div id="placeholder-details" class="placeholder-details"></div>
+              <div class="placeholder-actions">
+                <button id="placeholder-return-btn" class="btn btn-primary" type="button">
+                  Return to Live Operations
+                </button>
+              </div>
+            </section>
+          </section>
+        </main>
       </div>
     </div>
-
-    <main class="main-content">
-      <section id="kpi-grid" class="kpi-grid" aria-label="Key performance metrics">
-        <article class="kpi-card">
-          <span class="kpi-label">Total Tickets</span>
-          <strong id="kpi-total" class="kpi-value">0</strong>
-          <span id="kpi-total-meta" class="kpi-meta">Loading…</span>
-        </article>
-
-        <article class="kpi-card kpi-card--high">
-          <span class="kpi-label">High Severity (4–5)</span>
-          <strong id="kpi-high" class="kpi-value">0</strong>
-          <span id="kpi-high-meta" class="kpi-meta">Urgent dispatch</span>
-        </article>
-
-        <article class="kpi-card kpi-card--dup">
-          <span class="kpi-label">Duplicates Caught</span>
-          <strong id="kpi-duplicates" class="kpi-value">0</strong>
-          <span id="kpi-duplicates-meta" class="kpi-meta">VERITAS spatial match</span>
-        </article>
-
-        <article class="kpi-card kpi-card--review">
-          <span class="kpi-label">Needs Review</span>
-          <strong id="kpi-review" class="kpi-value">0</strong>
-          <span id="kpi-review-meta" class="kpi-meta">Low-confidence triage</span>
-        </article>
-
-        <article class="kpi-card kpi-card--avg">
-          <span class="kpi-label">Avg Severity</span>
-          <strong id="kpi-avg" class="kpi-value">0.0</strong>
-          <span id="kpi-avg-meta" class="kpi-meta">Scale 1.0 – 5.0</span>
-        </article>
-      </section>
-
-      <section class="analytics-grid" aria-label="Category and department breakdown">
-        <article class="panel chart-panel">
-          <div class="panel-header">
-            <div>
-              <h2>Tickets by Category</h2>
-              <p class="panel-subtitle">Distribution across civic issue types</p>
-            </div>
-          </div>
-
-          <div id="donut-skeleton" class="skeleton-block skeleton-chart" aria-hidden="true"></div>
-          <div id="donut-container" class="donut-layout" hidden>
-            <svg
-              id="category-donut"
-              class="donut-svg"
-              viewBox="0 0 180 180"
-              role="img"
-              aria-label="Donut chart of tickets by category"
-            ></svg>
-            <ul id="donut-legend" class="donut-legend"></ul>
-          </div>
-          <p id="donut-empty" class="chart-empty" hidden>No category data yet.</p>
-        </article>
-
-        <article class="panel chart-panel">
-          <div class="panel-header">
-            <div>
-              <h2>Tickets per Department</h2>
-              <p class="panel-subtitle">Routed workload by municipal unit</p>
-            </div>
-          </div>
-
-          <div id="dept-skeleton" class="skeleton-block skeleton-chart" aria-hidden="true"></div>
-          <div id="dept-bars" class="dept-bars" hidden></div>
-          <p id="dept-empty" class="chart-empty" hidden>No department routing data yet.</p>
-        </article>
-      </section>
-
-      <section class="workspace-grid">
-        <section class="panel table-panel" aria-labelledby="tickets-heading">
-          <div class="panel-header table-panel-header">
-            <div>
-              <h2 id="tickets-heading">Active Issue Tickets</h2>
-              <p id="table-count" class="panel-subtitle">0 tickets</p>
-            </div>
-
-            <div class="table-controls">
-              <div class="control-field control-search">
-                <label class="sr-only" for="search-input">Search tickets</label>
-                <input
-                  id="search-input"
-                  type="search"
-                  placeholder="Search ID, address, dept…"
-                  autocomplete="off"
-                />
-              </div>
-
-              <div class="control-field">
-                <label for="category-filter">Category</label>
-                <select id="category-filter" name="category">
-                  <option value="all">All categories</option>
-                </select>
-              </div>
-
-              <div class="control-field">
-                <label for="sort-select">Sort</label>
-                <select id="sort-select" name="sort">
-                  <option value="newest">Newest first</option>
-                  <option value="severity_desc">Highest severity</option>
-                  <option value="severity_asc">Lowest severity</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          <div id="table-skeleton" class="table-skeleton" aria-hidden="true">
-            <div class="skeleton-row"></div>
-            <div class="skeleton-row"></div>
-            <div class="skeleton-row"></div>
-            <div class="skeleton-row"></div>
-          </div>
-
-          <div id="empty-state" class="empty-state" hidden>
-            <div class="empty-illustration" aria-hidden="true">
-              <svg viewBox="0 0 120 84" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <circle cx="60" cy="42" r="34" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.5" stroke-dasharray="4 4" />
-                <circle cx="60" cy="42" r="21" stroke="currentColor" stroke-opacity="0.38" stroke-width="1.5" />
-                <circle class="pulse-ring" cx="60" cy="42" r="10" stroke="#38bdf8" stroke-width="2" />
-                <circle cx="60" cy="42" r="4" fill="#38bdf8" />
-                <path d="M22 66H98" stroke="currentColor" stroke-opacity="0.2" stroke-width="2" stroke-linecap="round" />
-              </svg>
-            </div>
-            <p class="empty-title">Live queue awaiting reports</p>
-            <p id="empty-description" class="empty-copy">
-              Polling http://localhost:8000/tickets every 10s. Submit an issue or load sample Bengaluru incidents.
-            </p>
-            <button id="empty-demo-btn" class="btn-primary" type="button">
-              Load demo data
-            </button>
-          </div>
-
-          <div
-            id="table-wrapper"
-            class="table-wrapper"
-            tabindex="0"
-            role="region"
-            aria-labelledby="tickets-table-caption"
-            hidden
-          >
-            <table>
-              <caption id="tickets-table-caption" class="sr-only">
-                Civic issue tickets with severity, status, department, address, and relative time
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Ticket ID</th>
-                  <th scope="col">Category</th>
-                  <th scope="col">Department</th>
-                  <th scope="col">Severity</th>
-                  <th scope="col">Address</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Time</th>
-                </tr>
-              </thead>
-              <tbody id="tickets-tbody"></tbody>
-            </table>
-          </div>
-        </section>
-
-        <section class="panel map-panel" aria-labelledby="map-heading">
-          <div class="panel-header">
-            <div>
-              <h2 id="map-heading">Incident Map</h2>
-              <p id="map-count" class="panel-subtitle">0 markers plotted</p>
-            </div>
-
-            <div class="severity-legend" aria-label="Severity marker legend">
-              <span class="legend-item"><i class="dot sev-1"></i>1</span>
-              <span class="legend-item"><i class="dot sev-2"></i>2</span>
-              <span class="legend-item"><i class="dot sev-3"></i>3</span>
-              <span class="legend-item"><i class="dot sev-4"></i>4</span>
-              <span class="legend-item"><i class="dot sev-5"></i>5</span>
-            </div>
-          </div>
-
-          <div class="map-frame">
-            <div id="map" role="application" aria-label="Map of civic issue tickets"></div>
-            <div id="map-empty-overlay" class="map-empty-overlay" hidden>
-              No geolocated tickets for the current filter.
-            </div>
-          </div>
-        </section>
-      </section>
-    </main>
   </div>
 
-  <!-- Slide-in Ticket Detail Drawer -->
+  <!-- Slide-in Incident Intelligence Drawer -->
   <aside
     id="ticket-drawer"
     class="ticket-drawer"
@@ -271,52 +2359,271 @@
     aria-labelledby="drawer-ticket-id"
     aria-hidden="true"
   >
+    <!-- A. Incident Header -->
     <div class="drawer-header">
-      <div>
-        <span class="drawer-eyebrow">Ticket Details</span>
+      <div class="drawer-header-meta">
+        <div class="drawer-header-top-row">
+          <span class="drawer-eyebrow">Incident Investigation</span>
+          <span id="drawer-mode-chip" class="intel-mode-pill mono-meta">LIVE</span>
+        </div>
         <h2 id="drawer-ticket-id">TKT-0000</h2>
+        <div class="drawer-subids mono-meta">
+          <span id="drawer-full-id">ID: —</span>
+          <span aria-hidden="true">·</span>
+          <span id="drawer-reported-time">—</span>
+        </div>
       </div>
       <button
         id="drawer-close-btn"
-        class="btn-icon drawer-close"
+        class="btn btn-icon drawer-close"
         type="button"
-        aria-label="Close ticket details"
+        aria-label="Close incident details"
       >
-        ✕
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
       </button>
     </div>
 
     <div class="drawer-body">
       <div class="drawer-badges">
         <span id="drawer-severity-badge" class="drawer-sev-badge">Severity</span>
-        <span id="drawer-status-badge" class="status-pill">open</span>
+        <span id="drawer-severity-source" class="severity-source-tag" hidden>—</span>
+        <span id="drawer-status-badge" class="status-pill">received</span>
+        <span id="drawer-category-chip" class="category-chip mono-meta">Other</span>
       </div>
 
-      <div id="drawer-media" class="drawer-media"></div>
+      <!-- Operator Action Workspace -->
+      <section id="drawer-actions-panel" class="drawer-section drawer-actions-card" aria-label="Operator actions">
+        <div class="drawer-section-head">
+          <h3 class="drawer-section-title">Operator Actions</h3>
+        </div>
 
-      <dl class="drawer-meta-grid">
-        <div>
-          <dt>Department</dt>
-          <dd id="drawer-department">—</dd>
+        <div class="drawer-toolbar" role="toolbar" aria-label="Incident quick actions">
+          <button id="drawer-copy-id-btn" class="btn btn-secondary btn-row-action" type="button">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+            <span>Copy ID</span>
+          </button>
+          <button id="drawer-locate-btn" class="btn btn-secondary btn-row-action" type="button">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>
+            <span>Locate on map</span>
+          </button>
+          <button id="drawer-ticket-fetch-btn" class="btn btn-secondary btn-row-action" type="button">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+            <span>Open ticket details</span>
+          </button>
         </div>
-        <div>
-          <dt>Category</dt>
-          <dd id="drawer-category">—</dd>
-        </div>
-        <div class="drawer-meta-full">
-          <dt>Address</dt>
-          <dd id="drawer-address">—</dd>
-        </div>
-        <div class="drawer-meta-full">
-          <dt>Description</dt>
-          <dd id="drawer-description">—</dd>
-        </div>
-      </dl>
 
-      <section class="drawer-timeline-section" aria-label="Agent processing timeline">
-        <h3>Agent Timeline</h3>
-        <ol id="drawer-timeline" class="agent-timeline"></ol>
+        <div class="drawer-action-group">
+          <label class="field-label" for="drawer-status-select">Ticket Status (Ticket API PATCH)</label>
+          <div class="drawer-status-row">
+            <select id="drawer-status-select" class="select-field select-field--sm">
+              <option value="open">open</option>
+              <option value="in_progress">in_progress</option>
+              <option value="resolved">resolved</option>
+              <option value="closed">closed</option>
+            </select>
+            <button id="drawer-status-apply-btn" class="btn btn-primary btn-row-action" type="button">
+              Update status
+            </button>
+          </div>
+          <p id="drawer-ticket-api-note" class="drawer-capability-note mono-meta"></p>
+        </div>
+
+        <div class="drawer-action-group">
+          <span class="field-label">Human Review Actions (n8n Webhook)</span>
+          <div class="drawer-review-btn-row">
+            <button id="drawer-review-approve-btn" class="btn btn-secondary btn-row-action" type="button">
+              Mark as reviewed
+            </button>
+            <button id="drawer-review-flag-btn" class="btn btn-secondary btn-row-action" type="button">
+              Request manual verification
+            </button>
+          </div>
+          <p id="drawer-webhook-note" class="drawer-capability-note mono-meta"></p>
+        </div>
+
+        <div id="drawer-confirm-box" class="drawer-confirm-box" hidden>
+          <p id="drawer-confirm-text" class="drawer-confirm-text"></p>
+          <div class="drawer-confirm-actions">
+            <button id="drawer-confirm-cancel" class="btn btn-secondary btn-row-action" type="button">
+              Cancel
+            </button>
+            <button id="drawer-confirm-proceed" class="btn btn-primary btn-row-action" type="button">
+              Confirm action
+            </button>
+          </div>
+        </div>
+
+        <p id="drawer-action-status" class="drawer-action-status mono-meta" role="status" hidden></p>
+
+        <div id="drawer-live-ticket-card" class="drawer-live-ticket-card" hidden>
+          <div class="drawer-live-ticket-head mono-meta">
+            <span>Live Ticket API Record</span>
+            <span id="drawer-live-ticket-state">—</span>
+          </div>
+          <p id="drawer-live-ticket-detail" class="mono-meta"></p>
+        </div>
       </section>
+
+      <!-- B. Incident Description -->
+      <section class="drawer-section" aria-labelledby="drawer-sec-desc">
+        <h3 id="drawer-sec-desc" class="drawer-section-title">Incident Description</h3>
+        <div id="drawer-media" class="drawer-media"></div>
+        <p id="drawer-description" class="drawer-description-box">—</p>
+        <dl class="drawer-meta-grid">
+          <div>
+            <dt>Category</dt>
+            <dd id="drawer-desc-category">—</dd>
+          </div>
+          <div>
+            <dt>Ticket ID</dt>
+            <dd id="drawer-ticket-ref" class="mono-meta">—</dd>
+          </div>
+          <div>
+            <dt>Department</dt>
+            <dd id="drawer-department">—</dd>
+          </div>
+          <div>
+            <dt>Location</dt>
+            <dd id="drawer-address">—</dd>
+          </div>
+        </dl>
+      </section>
+
+      <!-- C. AI Intelligence -->
+      <section class="drawer-section" aria-labelledby="drawer-sec-ai">
+        <h3 id="drawer-sec-ai" class="drawer-section-title">AI Intelligence</h3>
+
+        <div class="confidence-block">
+          <div class="confidence-header">
+            <span id="drawer-category-label" class="category-cell">Category</span>
+            <strong id="drawer-confidence-pct" class="mono-meta">—</strong>
+          </div>
+          <div class="confidence-track" aria-hidden="true">
+            <div id="drawer-confidence-fill" class="confidence-fill"></div>
+          </div>
+        </div>
+
+        <dl class="drawer-meta-grid">
+          <div>
+            <dt>Vision Classification</dt>
+            <dd id="drawer-vision-class">—</dd>
+          </div>
+          <div>
+            <dt>Severity Score</dt>
+            <dd id="drawer-ai-severity" class="mono-meta">—</dd>
+          </div>
+          <div class="drawer-meta-full">
+            <dt>Severity Reasoning</dt>
+            <dd id="drawer-severity-reason">—</dd>
+          </div>
+          <div class="drawer-meta-full">
+            <dt>AI Summary</dt>
+            <dd id="drawer-ai-summary">—</dd>
+          </div>
+        </dl>
+      </section>
+
+      <!-- D. Geographic Information -->
+      <details class="drawer-details" open>
+        <summary class="drawer-details-summary">Geographic Information</summary>
+        <div class="drawer-details-body">
+          <dl class="drawer-meta-grid">
+            <div>
+              <dt>Coordinates</dt>
+              <dd id="drawer-coords" class="mono-meta">—</dd>
+            </div>
+            <div>
+              <dt>Coordinate Status</dt>
+              <dd id="drawer-coords-status" class="mono-meta">—</dd>
+            </div>
+            <div class="drawer-meta-full">
+              <dt>Reported Address</dt>
+              <dd id="drawer-geo-address">—</dd>
+            </div>
+          </dl>
+          <div class="drawer-geo-footer">
+            <button id="drawer-geo-locate-btn" class="btn btn-secondary btn-row-action" type="button">
+              View in Incident Map
+            </button>
+          </div>
+        </div>
+      </details>
+
+      <!-- E. Verification & Duplicate Intelligence -->
+      <details class="drawer-details" open>
+        <summary class="drawer-details-summary">Verification &amp; Duplicate Intelligence</summary>
+        <div class="drawer-details-body">
+          <dl class="drawer-meta-grid">
+            <div>
+              <dt>Duplicate Flag</dt>
+              <dd id="drawer-dup-flag">—</dd>
+            </div>
+            <div>
+              <dt>Duplicate Reference</dt>
+              <dd id="drawer-dup-ref" class="mono-meta">—</dd>
+            </div>
+            <div>
+              <dt>Needs Review</dt>
+              <dd id="drawer-review-flag">—</dd>
+            </div>
+            <div>
+              <dt>Verification Record</dt>
+              <dd id="drawer-verified-info">—</dd>
+            </div>
+          </dl>
+          <ul id="drawer-warnings-list" class="drawer-warnings-list" hidden></ul>
+        </div>
+      </details>
+
+      <!-- F. Department & Ticket Information -->
+      <details class="drawer-details">
+        <summary class="drawer-details-summary">Department &amp; Ticket Information</summary>
+        <div class="drawer-details-body">
+          <dl class="drawer-meta-grid">
+            <div>
+              <dt>Assigned Department</dt>
+              <dd id="drawer-dept-detail">—</dd>
+            </div>
+            <div>
+              <dt>Ticket ID</dt>
+              <dd id="drawer-ticket-meta-id" class="mono-meta">—</dd>
+            </div>
+            <div>
+              <dt>Ticket Status</dt>
+              <dd id="drawer-ticket-status" class="mono-meta">—</dd>
+            </div>
+            <div>
+              <dt>Reported At</dt>
+              <dd id="drawer-created-exact" class="mono-meta">—</dd>
+            </div>
+          </dl>
+          <p id="drawer-ticket-history-note" class="drawer-capability-note mono-meta">
+            Assignment history log is not provided by the backend ticket service.
+          </p>
+        </div>
+      </details>
+
+      <!-- G. Workflow Activity -->
+      <details class="drawer-details" open>
+        <summary class="drawer-details-summary">Workflow Activity</summary>
+        <div class="drawer-details-body">
+          <ol id="drawer-timeline" class="agent-timeline"></ol>
+        </div>
+      </details>
+
+      <!-- Citizen Notification Preview (Preserved) -->
+      <details class="drawer-details">
+        <summary class="drawer-details-summary">Message Sent to Citizen</summary>
+        <div class="drawer-details-body">
+          <div class="telegram-chat-bg">
+            <div class="telegram-bubble">
+              <span class="telegram-sender">CIVICLENS Bot</span>
+              <p id="drawer-telegram-msg" class="telegram-text">—</p>
+              <span id="drawer-telegram-meta" class="telegram-meta mono-meta">✓✓</span>
+            </div>
+          </div>
+        </div>
+      </details>
     </div>
   </aside>
 
@@ -333,6 +2640,8 @@
     crossorigin="anonymous"
     referrerpolicy="no-referrer"
   ></script>
+  <script src="./config.js"></script>
+  <script src="./data.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>
