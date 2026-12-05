@@ -1,0 +1,6 @@
+filename,expected_category,expected_department,lat,lng,duplicate_group
+pothole_mg_road.jpg,road_damage,Roads and Infrastructure,12.9756,77.6066,grp_mg_pothole
+pothole_mg_road_dup.jpg,road_damage,Roads and Infrastructure,12.9758,77.6068,grp_mg_pothole
+garbage_koramangala.jpg,garbage,Solid Waste Management,12.9352,77.6245,
+waterlogging_whitefield.jpg,waterlogging,Drainage and Water Works,12.9698,77.7499,
+streetlight_indiranagar.jpg,public_assets,Electrical and Public Works,12.9784,77.6408,

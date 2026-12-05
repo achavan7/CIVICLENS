@@ -1,0 +1,11 @@
+ticket-api/
+sql/
+tests/
+workflows/
+docs/
+docker-compose.yml
+.env
+.env.example
+__pycache__/
+*.pyc
+.pytest_cache/

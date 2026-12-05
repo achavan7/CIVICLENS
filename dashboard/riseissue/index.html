@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>CIVICLENS — Report a Civic Issue</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230F172A'/%3E%3Ctext x='16' y='21' text-anchor='middle' fill='%2322D3EE' font-family='monospace' font-size='14' font-weight='700'%3ECL%3C/text%3E%3C/svg%3E"
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin="anonymous" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap"
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+  />
+  <link rel="stylesheet" href="/riseissue/styles.css" />
+</head>
+<body>
+  <div class="ambient-canvas" aria-hidden="true">
+    <div class="ambient-orb orb-sapphire"></div>
+    <div class="ambient-orb orb-cyan"></div>
+  </div>
+
+  <header class="portal-header glass-header">
+    <div class="header-inner">
+      <a href="/riseissue" class="brand-lockup" aria-label="CIVICLENS Citizen Portal Home">
+        <span class="brand-mark" aria-hidden="true">CL</span>
+        <span class="brand-copy">
+          <span class="brand-name">CIVICLENS</span>
+          <span class="brand-sub">Citizen Reporting Portal</span>
+        </span>
+      </a>
+
+      <div class="header-controls">
+        <span id="gateway-status-pill" class="status-pill is-checking" role="status" aria-live="polite">
+          Checking intake…
+        </span>
+        <button
+          id="portal-theme-btn"
+          type="button"
+          class="glass-button glass-button-sm"
+          aria-pressed="false"
+          aria-label="Switch to dark glass theme"
+        >
+          Dark mode
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="portal-main" class="portal-main">
+    <!-- ================================================================
+         SCREEN 1: WELCOME & REFERENCE LOOKUP
+         ================================================================ -->
+    <section id="welcome-screen" class="portal-section" aria-labelledby="welcome-heading">
+      <div class="hero-card glass-panel">
+        <span class="eyebrow-pill">Public Civic Intake · Verified Privacy</span>
+        <h1 id="welcome-heading" class="hero-title">
+          Welcome to CIVICLENS.<br />Report a civic problem in seconds.
+        </h1>
+        <p class="hero-subtitle">
+          Help municipal teams identify road hazards, waste accumulation, waterlogging, and damaged public infrastructure.
+          Attach a photograph and receive an instant public reference number to follow real workflow progress.
+        </p>
+
+        <div class="hero-actions">
+          <button id="start-report-btn" type="button" class="glass-button glass-button-primary glass-button-lg">
+            Report an Issue
+            <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12h14" />
+              <path d="m12 5 7 7-7 7" />
+            </svg>
+          </button>
+
+          <button
+            id="toggle-lookup-btn"
+            type="button"
+            class="glass-button glass-button-lg"
+            aria-expanded="false"
+            aria-controls="lookup-panel"
+          >
+            Track Reference ID
+          </button>
+        </div>
+
+        <div class="privacy-guarantee glass-card">
+          <svg class="guarantee-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+          <div>
+            <strong>No phone number required.</strong> Your full name is stored privately on the intake gateway and is never published on public tracking lookups.
+          </div>
+        </div>
+      </div>
+
+      <div id="lookup-panel" class="lookup-panel glass-panel" hidden>
+        <search>
+          <form id="lookup-form" class="lookup-form" novalidate>
+            <div class="field-group lookup-field">
+              <label for="lookup-ref-input">Public Reference Number</label>
+              <div class="lookup-row">
+                <input
+                  id="lookup-ref-input"
+                  name="reference_id"
+                  type="text"
+                  class="glass-input mono"
+                  placeholder="e.g. CIVIC-WEB-261205-A1B2C3"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="characters"
+                  spellcheck="false"
+                  required
+                  minlength="6"
+                  maxlength="40"
+                  enterkeyhint="search"
+                  data-error="lookup-ref-error"
+                />
+                <button id="lookup-submit-btn" type="submit" class="glass-button glass-button-primary">
+                  Check Status
+                </button>
+              </div>
+              <span id="lookup-ref-error" class="error-msg">Enter a valid CIVIC-WEB reference number.</span>
+            </div>
+            <p id="lookup-feedback" class="inline-feedback" role="status" aria-live="polite" hidden></p>
+          </form>
+        </search>
+      </div>
+
+      <div class="journey-grid" aria-label="How civic reporting works">
+        <article class="journey-card glass-card">
+          <span class="step-badge">01</span>
+          <h2>Describe &amp; Photograph</h2>
+          <p>Select the issue category, enter street location details, optionally share GPS, and attach a clear photo (up to 5 MB).</p>
+        </article>
+        <article class="journey-card glass-card">
+          <span class="step-badge">02</span>
+          <h2>Backend Validation &amp; Dispatch</h2>
+          <p>CIVICLENS validates your image, issues a unique reference ID, and forwards your report to Telegram and municipal workflow intake.</p>
+        </article>
+        <article class="journey-card glass-card">
+          <span class="step-badge">03</span>
+          <h2>Truthful Status Tracking</h2>
+          <p>See exact delivery and processing stages in real time — never guessing or losing your report if a network relay retries.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SCREEN 2: ISSUE REPORTING FORM
+         ================================================================ -->
+    <section id="report-form-screen" class="portal-section" aria-labelledby="form-heading" hidden>
+      <div class="form-shell glass-panel">
+        <div class="form-top-bar">
+          <button id="back-welcome-btn" type="button" class="glass-button glass-button-sm">
+            <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m15 18-6-6 6-6" />
+            </svg>
+            Back
+          </button>
+          <span id="form-state-pill" class="state-badge state-draft" role="status">State: Draft</span>
+        </div>
+
+        <header class="form-header">
+          <h1 id="form-heading" tabindex="-1">Submit a Civic Issue Report</h1>
+          <p>Fields marked with <span class="req-star" aria-hidden="true">*</span> are required. We never ask for your phone number.</p>
+        </header>
+
+        <div id="form-error-summary" class="alert-banner alert-error" role="alert" tabindex="-1" hidden></div>
+        <div id="submit-error-banner" class="alert-banner alert-error" role="alert" hidden></div>
+
+        <form id="issue-report-form" method="POST" enctype="multipart/form-data" novalidate>
+          <!-- Honeypot spam trap (invisible to screen readers and keyboard Tab order) -->
+          <div class="visually-hidden" aria-hidden="true">
+            <label for="hp-website">Website</label>
+            <input id="hp-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <div class="form-section">
+            <div class="field-group">
+              <label for="citizen-name">
+                Full Name <span class="req-star" aria-hidden="true">*</span>
+              </label>
+              <input
+                id="citizen-name"
+                name="full_name"
+                type="text"
+                class="glass-input"
+                autocomplete="name"
+                required
+                minlength="2"
+                maxlength="100"
+                enterkeyhint="next"
+                placeholder="Your full name"
+                data-error="citizen-name-error"
+              />
+              <span class="field-hint">Used only for report intake; hidden on public status lookups.</span>
+              <span id="citizen-name-error" class="error-msg">Please enter your full name (at least 2 characters).</span>
+            </div>
+          </div>
+
+          <fieldset class="category-fieldset">
+            <legend>
+              Issue Category <span class="req-star" aria-hidden="true">*</span>
+            </legend>
+            <div class="category-grid" id="category-radio-group">
+              <label class="category-option glass-card" for="cat-road">
+                <input
+                  id="cat-road"
+                  type="radio"
+                  name="category"
+                  value="Road Damage"
+                  required
+                  data-error="category-error"
+                />
+                <span class="cat-title">Road Damage</span>
+                <span class="cat-desc">Potholes, cracked asphalt, sunken manholes</span>
+              </label>
+
+              <label class="category-option glass-card" for="cat-garbage">
+                <input
+                  id="cat-garbage"
+                  type="radio"
+                  name="category"
+                  value="Garbage / Waste"
+                  data-error="category-error"
+                />
+                <span class="cat-title">Garbage / Waste</span>
+                <span class="cat-desc">Overflowing bins, illegal dumping</span>
+              </label>
+
+              <label class="category-option glass-card" for="cat-water">
+                <input
+                  id="cat-water"
+                  type="radio"
+                  name="category"
+                  value="Waterlogging"
+                  data-error="category-error"
+                />
+                <span class="cat-title">Waterlogging</span>
+                <span class="cat-desc">Flooded streets, blocked storm drains</span>
+              </label>
+
+              <label class="category-option glass-card" for="cat-assets">
+                <input
+                  id="cat-assets"
+                  type="radio"
+                  name="category"
+                  value="Public Assets"
+                  data-error="category-error"
+                />
+                <span class="cat-title">Public Assets</span>
+                <span class="cat-desc">Broken streetlights, signage, railings</span>
+              </label>
+
+              <label class="category-option glass-card" for="cat-other">
+                <input
+                  id="cat-other"
+                  type="radio"
+                  name="category"
+                  value="Other"
+                  data-error="category-error"
+                />
+                <span class="cat-title">Other</span>
+                <span class="cat-desc">Any other urgent municipal issue</span>
+              </label>
+            </div>
+            <span id="category-error" class="error-msg">Please select one issue category.</span>
+          </fieldset>
+
+          <div class="form-section">
+            <div class="field-group">
+              <label for="issue-address">
+                Street Address or Landmark <span class="req-star" aria-hidden="true">*</span>
+              </label>
+              <textarea
+                id="issue-address"
+                name="address"
+                rows="2"
+                class="glass-input"
+                autocomplete="street-address"
+                required
+                minlength="5"
+                maxlength="300"
+                enterkeyhint="next"
+                placeholder="e.g. Near 100 Feet Road Junction, Indiranagar 2nd Stage"
+                data-error="issue-address-error"
+              ></textarea>
+              <span id="issue-address-error" class="error-msg">Enter a street address or nearby landmark (5–300 characters).</span>
+            </div>
+
+            <div class="field-row-2">
+              <div class="field-group">
+                <label for="issue-city">
+                  City <span class="req-star" aria-hidden="true">*</span>
+                </label>
+                <input
+                  id="issue-city"
+                  name="city"
+                  type="text"
+                  class="glass-input"
+                  autocomplete="address-level2"
+                  required
+                  minlength="2"
+                  maxlength="80"
+                  enterkeyhint="next"
+                  placeholder="e.g. Bengaluru"
+                  data-error="issue-city-error"
+                />
+                <span id="issue-city-error" class="error-msg">Please enter your city (2–80 characters).</span>
+              </div>
+
+              <div class="field-group">
+                <label for="issue-pin">
+                  PIN Code <span class="req-star" aria-hidden="true">*</span>
+                </label>
+                <input
+                  id="issue-pin"
+                  name="pin_code"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="postal-code"
+                  autocorrect="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  class="glass-input mono"
+                  required
+                  minlength="4"
+                  maxlength="12"
+                  pattern="[A-Za-z0-9\- ]{4,12}"
+                  enterkeyhint="next"
+                  placeholder="e.g. 560038"
+                  data-error="issue-pin-error"
+                />
+                <span id="issue-pin-error" class="error-msg">Enter a valid PIN / postal code (4–12 characters).</span>
+              </div>
+            </div>
+
+            <div class="gps-card glass-card">
+              <div class="gps-copy">
+                <span class="gps-label">GPS Coordinates <span class="optional-tag">(Optional)</span></span>
+                <p id="gps-status-text" class="gps-status" role="status" aria-live="polite">
+                  Not attached. Share GPS only if you are near the issue location.
+                </p>
+              </div>
+              <div class="gps-actions">
+                <button id="detect-gps-btn" type="button" class="glass-button glass-button-sm">
+                  Use Current Location
+                </button>
+                <button id="clear-gps-btn" type="button" class="glass-button glass-button-sm" hidden>
+                  Clear GPS
+                </button>
+              </div>
+              <input id="gps-lat" name="latitude" type="hidden" value="" />
+              <input id="gps-lng" name="longitude" type="hidden" value="" />
+              <input id="gps-acc" name="gps_accuracy_m" type="hidden" value="" />
+            </div>
+          </div>
+
+          <div class="form-section">
+            <div class="field-group">
+              <div class="label-row">
+                <label for="issue-description">
+                  Issue Description <span class="req-star" aria-hidden="true">*</span>
+                </label>
+                <span id="desc-char-count" class="char-count mono">0 / 1500</span>
+              </div>
+              <textarea
+                id="issue-description"
+                name="description"
+                rows="4"
+                class="glass-input"
+                required
+                minlength="10"
+                maxlength="1500"
+                placeholder="Describe what happened, visibility/safety impact, and how long it has persisted..."
+                data-error="issue-description-error"
+              ></textarea>
+              <span id="issue-description-error" class="error-msg">Please describe the problem in at least 10 characters.</span>
+            </div>
+
+            <div class="field-group">
+              <label for="issue-photo">
+                Issue Photograph <span class="req-star" aria-hidden="true">*</span>
+              </label>
+
+              <div id="photo-dropzone" class="upload-zone glass-card">
+                <input
+                  id="issue-photo"
+                  name="photo"
+                  type="file"
+                  accept="image/*"
+                  class="file-input-hidden"
+                  required
+                  data-error="issue-photo-error"
+                />
+                <div id="photo-empty-prompt" class="upload-empty">
+                  <svg class="upload-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3" y="5" width="18" height="14" rx="2" />
+                    <circle cx="8.5" cy="10" r="1.5" />
+                    <path d="m21 16-5-5-4 4-2-2-7 6" />
+                  </svg>
+                  <p class="upload-title">Take a photo or choose from gallery</p>
+                  <p class="upload-sub">JPG, PNG, WEBP, or GIF up to 5 MB</p>
+                  <button id="choose-photo-btn" type="button" class="glass-button glass-button-sm">
+                    Select Photograph
+                  </button>
+                </div>
+
+                <div id="photo-preview-card" class="upload-preview" hidden>
+                  <div class="preview-frame">
+                    <img id="photo-preview-img" alt="Selected civic issue photograph preview" />
+                  </div>
+                  <div class="preview-meta">
+                    <div class="preview-file-info">
+                      <span id="photo-file-name" class="preview-name">photo.jpg</span>
+                      <span id="photo-file-size" class="preview-size mono">0 KB</span>
+                    </div>
+                    <div class="preview-actions">
+                      <button id="replace-photo-btn" type="button" class="glass-button glass-button-sm">
+                        Replace
+                      </button>
+                      <button id="remove-photo-btn" type="button" class="glass-button glass-button-danger glass-button-sm">
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <span id="issue-photo-error" class="error-msg">Please attach a valid JPG, PNG, WEBP, or GIF photograph (max 5 MB).</span>
+            </div>
+          </div>
+
+          <div class="consent-card glass-card">
+            <div class="checkbox-row">
+              <input
+                id="privacy-consent"
+                name="privacy_consent"
+                type="checkbox"
+                value="true"
+                required
+                data-error="privacy-consent-error"
+              />
+              <label for="privacy-consent">
+                I consent to CIVICLENS storing and forwarding this report and photograph for civic triage. I understand my name is kept private and no phone number is collected.
+                <span class="req-star" aria-hidden="true">*</span>
+              </label>
+            </div>
+            <span id="privacy-consent-error" class="error-msg">Please confirm privacy consent before submitting your report.</span>
+          </div>
+
+          <div class="submit-bar">
+            <button id="submit-report-btn" type="submit" class="glass-button glass-button-primary glass-button-lg submit-full">
+              Submit Civic Report
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SCREEN 3: SUBMISSION CONFIRMATION & TRUTHFUL PROGRESS TRACKER
+         ================================================================ -->
+    <section id="confirmation-screen" class="portal-section" aria-labelledby="confirm-heading" hidden>
+      <div class="confirm-shell glass-panel">
+        <div class="confirm-header">
+          <div>
+            <span class="eyebrow-pill">Submission Receipt &amp; Pipeline Status</span>
+            <h1 id="confirm-heading" tabindex="-1">Reference Number Issued</h1>
+          </div>
+          <span id="confirm-state-badge" class="state-badge state-received">Received</span>
+        </div>
+
+        <div class="ref-banner glass-card">
+          <div>
+            <span class="ref-label">Public Reference ID</span>
+            <strong id="confirm-ref-id" class="ref-code mono">CIVIC-WEB-PENDING</strong>
+          </div>
+          <button id="copy-ref-btn" type="button" class="glass-button glass-button-sm">
+            Copy Reference
+          </button>
+        </div>
+        <p id="copy-ref-feedback" class="visually-hidden" role="status" aria-live="polite"></p>
+
+        <div id="confirm-status-banner" class="alert-banner" role="status" aria-live="polite">
+          Your report has been received by the CIVICLENS intake gateway.
+        </div>
+
+        <ol class="state-stepper" id="confirm-stepper" aria-label="Submission progress stages">
+          <li class="step-item" data-step="Draft">Draft</li>
+          <li class="step-item" data-step="Submitting">Submitting</li>
+          <li class="step-item" data-step="Received">Received</li>
+          <li class="step-item" data-step="Processing">Processing</li>
+          <li class="step-item" data-step="Completed">Completed</li>
+        </ol>
+
+        <div class="linkage-grid">
+          <article class="link-card glass-card">
+            <span class="link-label">Backend Intake</span>
+            <strong id="link-intake-val">Received</strong>
+            <span id="link-intake-meta" class="link-sub mono">—</span>
+          </article>
+          <article class="link-card glass-card">
+            <span class="link-label">Telegram Dispatch</span>
+            <strong id="link-tg-val">Pending</strong>
+            <span id="link-tg-meta" class="link-sub mono">—</span>
+          </article>
+          <article class="link-card glass-card">
+            <span class="link-label">n8n AI Pipeline</span>
+            <strong id="link-n8n-val">Pending</strong>
+            <span id="link-n8n-meta" class="link-sub mono">—</span>
+          </article>
+          <article class="link-card glass-card">
+            <span class="link-label">Supabase &amp; Ticket</span>
+            <strong id="link-ticket-val">Awaiting Processing</strong>
+            <span id="link-ticket-meta" class="link-sub">—</span>
+          </article>
+        </div>
+
+        <div class="summary-strip glass-card">
+          <div>
+            <span class="link-label">Reported Category</span>
+            <p id="confirm-category-summary">—</p>
+          </div>
+          <div>
+            <span class="link-label">Location Summary</span>
+            <p id="confirm-location-summary">—</p>
+          </div>
+        </div>
+
+        <div class="events-panel glass-card">
+          <h2>Intake &amp; Dispatch Timeline</h2>
+          <ul id="confirm-events-list" class="events-list"></ul>
+        </div>
+
+        <div class="confirm-actions">
+          <button id="retry-dispatch-btn" type="button" class="glass-button glass-button-primary" hidden>
+            Retry Forwarding
+          </button>
+          <button id="refresh-status-btn" type="button" class="glass-button">
+            Refresh Status
+          </button>
+          <button id="report-another-btn" type="button" class="glass-button">
+            Report Another Issue
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/config.js"></script>
+  <script src="/riseissue/app.js"></script>
+</body>
+</html>

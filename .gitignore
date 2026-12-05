@@ -1,2 +1,6 @@
+.env
+n8n_data/
+node_modules/
+__pycache__/
 .DS_Store
 n8n/workflows/civiclens-workflows.json
