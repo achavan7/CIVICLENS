@@ -9,6 +9,9 @@ from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, field_validator
 
+from ai_engine import init_ai_tables, router as ai_router
+from citizen_portal import citizen_router, init_citizen_tables
+
 
 DEFAULT_DB_PATH = Path(__file__).resolve().parent / "data" / "tickets.db"
 
@@ -106,6 +109,8 @@ class TicketStatusUpdate(BaseModel):
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_db()
+    init_ai_tables()
+    init_citizen_tables()
     yield
 
 
@@ -118,6 +123,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(ai_router)
+app.include_router(citizen_router)
 
 
 def _row_to_ticket(row: sqlite3.Row) -> TicketResponse:

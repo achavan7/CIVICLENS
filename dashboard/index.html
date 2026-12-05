@@ -33,7 +33,7 @@
     <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
 
     <!-- Left Command Sidebar -->
-    <aside id="sidebar" class="sidebar" aria-label="Primary navigation">
+    <aside id="sidebar" class="sidebar glass-sidebar" aria-label="Primary navigation">
       <div class="sidebar-top">
         <div class="brand">
           <span class="brand-mark" aria-hidden="true">CL</span>
@@ -86,6 +86,16 @@
         >
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/></svg>
           <span class="sidebar-link-text">Incident Map</span>
+        </button>
+
+        <button
+          class="sidebar-link"
+          type="button"
+          data-nav="aiIntel"
+          data-tooltip="AI Intelligence"
+        >
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>
+          <span class="sidebar-link-text">AI Intelligence</span>
         </button>
 
         <button
@@ -151,7 +161,7 @@
     <!-- Main Workspace Column -->
     <div class="main-column">
       <!-- Top Navigation Bar -->
-      <header class="topbar">
+      <header class="topbar glass-header">
         <div class="topbar-left">
           <button
             id="mobile-menu-btn"
@@ -220,7 +230,7 @@
 
             <div
               id="notifications-popover"
-              class="notif-popover dialog-surface"
+              class="notif-popover dialog-surface glass-dropdown"
               role="region"
               aria-label="Recent notifications"
               hidden
@@ -2329,6 +2339,203 @@
             </section>
           </section>
 
+          <!-- VIEW: GEMINI AI INTELLIGENCE ENGINE -->
+          <section id="view-ai-intel" class="view-section" hidden>
+            <section class="panel ai-hero-panel">
+              <div class="panel-header track-header-bar">
+                <div>
+                  <span class="drawer-eyebrow">Gemini Structured Intelligence</span>
+                  <h2 class="section-heading">CIVICLENS AI Intelligence Engine</h2>
+                  <p class="panel-subtitle">
+                    Privacy-filtered incident understanding, priority triage recommendations, city-wide patterns, and grounded operator Q&amp;A
+                  </p>
+                </div>
+                <div class="ai-header-actions">
+                  <span id="ai-mode-badge" class="intel-meta-chip is-demo">Checking Backend…</span>
+                  <span id="ai-model-badge" class="intel-meta-chip mono-meta">Model: —</span>
+                  <span id="ai-source-badge" class="intel-meta-chip mono-meta">Source: —</span>
+                  <button id="ai-refresh-btn" class="btn btn-secondary" type="button">
+                    Refresh Overview
+                  </button>
+                  <button id="ai-batch-btn" class="btn btn-primary" type="button">
+                    Analyze Pending (5)
+                  </button>
+                </div>
+              </div>
+
+              <div id="ai-status-banner" class="agents-info-banner">
+                <strong>AI Assessment Boundary:</strong> Gemini generates advisory summaries, root-cause hypotheses, and priority recommendations from non-PII fields without altering original Supabase records or workflow severity.
+              </div>
+
+              <div class="ai-token-bar">
+                <label class="mono-meta" for="ai-token-input">Operator Token (optional session auth):</label>
+                <input
+                  id="ai-token-input"
+                  class="input-field mono-input"
+                  type="password"
+                  placeholder="Bearer token if CIVICLENS_OPERATOR_TOKEN is set"
+                  autocomplete="off"
+                />
+                <button id="ai-token-apply-btn" class="btn btn-secondary btn-row-action" type="button">
+                  Apply Session Token
+                </button>
+                <span id="ai-auth-state" class="mono-meta">Open local dev or token-protected</span>
+              </div>
+            </section>
+
+            <!-- 6 AI Overview KPI Cards -->
+            <section class="kpi-grid ai-kpi-grid" aria-label="AI intelligence metrics">
+              <article class="kpi-card">
+                <span class="kpi-label">Total Analyzed</span>
+                <strong id="ai-kpi-analyzed" class="kpi-value">0</strong>
+                <span class="kpi-meta mono-meta">Cached or versioned</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-label">Pending Analysis</span>
+                <strong id="ai-kpi-pending" class="kpi-value">0</strong>
+                <span class="kpi-meta mono-meta">Awaiting manual/batch run</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-label">Completed</span>
+                <strong id="ai-kpi-completed" class="kpi-value">0</strong>
+                <span class="kpi-meta mono-meta">Valid structured JSON</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-label">Failed Analyses</span>
+                <strong id="ai-kpi-failed" class="kpi-value">0</strong>
+                <span class="kpi-meta mono-meta">Retryable on demand</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-label">High-Risk Identified</span>
+                <strong id="ai-kpi-high-risk" class="kpi-value">0</strong>
+                <span class="kpi-meta mono-meta">Critical / High AI risk</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-label">Avg Confidence</span>
+                <strong id="ai-kpi-confidence" class="kpi-value">N/A</strong>
+                <span class="kpi-meta mono-meta">Across completed runs</span>
+              </article>
+            </section>
+
+            <div class="ai-main-grid">
+              <!-- Priority Intelligence & Queue -->
+              <section class="panel ai-queue-panel" aria-labelledby="ai-priority-heading">
+                <div class="panel-header">
+                  <div>
+                    <h3 id="ai-priority-heading" class="section-heading">AI Priority Intelligence &amp; Queue</h3>
+                    <p class="panel-subtitle">
+                      Official severity and AI priority recommendations are displayed separately; conflicts and low confidence (&lt;70%) are flagged
+                    </p>
+                  </div>
+                  <div class="ai-queue-filters">
+                    <select id="ai-queue-status-filter" class="select-field select-field--sm" aria-label="Filter AI status">
+                      <option value="all">All statuses</option>
+                      <option value="Pending">Pending</option>
+                      <option value="Completed">Completed</option>
+                      <option value="Failed">Failed</option>
+                      <option value="Needs Reanalysis">Needs Reanalysis</option>
+                    </select>
+                    <select id="ai-queue-risk-filter" class="select-field select-field--sm" aria-label="Filter AI risk tier">
+                      <option value="all">All risk tiers</option>
+                      <option value="Critical">Critical risk</option>
+                      <option value="High">High risk</option>
+                      <option value="Medium">Medium risk</option>
+                      <option value="Low">Low risk</option>
+                      <option value="verification">Needs Human Verification</option>
+                      <option value="conflict">AI vs n8n Conflict</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div id="ai-risk-pills" class="ai-risk-pills">
+                  <span class="intel-stat-chip">Critical: <strong id="ai-risk-critical">0</strong></span>
+                  <span class="intel-stat-chip">High: <strong id="ai-risk-high">0</strong></span>
+                  <span class="intel-stat-chip">Medium: <strong id="ai-risk-medium">0</strong></span>
+                  <span class="intel-stat-chip">Low: <strong id="ai-risk-low">0</strong></span>
+                  <span class="intel-stat-chip">Needs Verification: <strong id="ai-risk-verify">0</strong></span>
+                </div>
+
+                <div id="ai-queue-empty" class="empty-state" hidden>
+                  <p class="empty-title">No incidents match current AI queue filter</p>
+                  <p id="ai-queue-empty-copy" class="empty-copy">Adjust status/risk filters or connect backend AI engine.</p>
+                </div>
+
+                <ul id="ai-queue-list" class="ai-queue-list"></ul>
+              </section>
+
+              <!-- City-Wide Intelligence + Operational Recommendations + Grounded Chat -->
+              <div class="ai-side-column">
+                <section class="panel ai-city-panel" aria-labelledby="ai-city-heading">
+                  <div class="panel-header">
+                    <div>
+                      <h3 id="ai-city-heading" class="section-heading">City-Wide AI Insights &amp; Recommendations</h3>
+                      <p class="panel-subtitle">Exact database counts interpreted by Gemini</p>
+                    </div>
+                    <button id="ai-city-refresh-btn" class="btn btn-secondary btn-row-action" type="button">
+                      Refresh Insights
+                    </button>
+                  </div>
+
+                  <div class="ai-city-meta mono-meta">
+                    <span id="ai-city-sample">Sample: 0 incidents</span>
+                    <span id="ai-city-range">Range: —</span>
+                  </div>
+
+                  <div id="ai-city-narrative" class="ai-city-narrative">
+                    <p class="empty-copy">Click Refresh Insights to inspect aggregated patterns and recommendations.</p>
+                  </div>
+
+                  <div class="ai-recs-block">
+                    <h4 class="drawer-section-title">Operational Recommendations</h4>
+                    <ul id="ai-recommendations-list" class="ai-recommendations-list"></ul>
+                  </div>
+                </section>
+
+                <section class="panel ai-chat-panel" aria-labelledby="ai-chat-heading">
+                  <div class="panel-header">
+                    <div>
+                      <h3 id="ai-chat-heading" class="section-heading">CIVICLENS AI Operations Assistant</h3>
+                      <p class="panel-subtitle">Grounded strictly in retrieved non-PII records (read-only; never mutates tickets)</p>
+                    </div>
+                  </div>
+
+                  <div class="ai-chat-prompts" aria-label="Suggested operational questions">
+                    <button class="track-chip ai-quick-prompt" type="button" data-prompt="What are the most urgent incidents right now?">
+                      Urgent incidents
+                    </button>
+                    <button class="track-chip ai-quick-prompt" type="button" data-prompt="Which department has the highest workload?">
+                      Department workload
+                    </button>
+                    <button class="track-chip ai-quick-prompt" type="button" data-prompt="Summarize all unresolved road damage or pothole reports.">
+                      Unresolved potholes
+                    </button>
+                    <button class="track-chip ai-quick-prompt" type="button" data-prompt="Which incidents require manual verification or show missing location?">
+                      Manual verification
+                    </button>
+                  </div>
+
+                  <div id="ai-chat-messages" class="ai-chat-messages" role="log" aria-live="polite">
+                    <div class="ai-chat-msg is-system">
+                      Ask an operational question about active civic incidents. Answers cite supporting incident IDs and data coverage.
+                    </div>
+                  </div>
+
+                  <form id="ai-chat-form" class="ai-chat-form">
+                    <label class="sr-only" for="ai-chat-input">Ask CIVICLENS AI Assistant</label>
+                    <input
+                      id="ai-chat-input"
+                      class="input-field"
+                      type="text"
+                      placeholder="Ask about urgent incidents, workload, or clusters…"
+                      autocomplete="off"
+                    />
+                    <button id="ai-chat-send-btn" class="btn btn-primary" type="submit">Ask AI</button>
+                  </form>
+                </section>
+              </div>
+            </div>
+          </section>
+
           <!-- LEGACY PLACEHOLDER (Kept hidden for DOM compatibility) -->
           <section id="view-placeholder" class="view-section" hidden>
             <section class="panel placeholder-panel">
@@ -2353,7 +2560,7 @@
   <!-- Slide-in Incident Intelligence Drawer -->
   <aside
     id="ticket-drawer"
-    class="ticket-drawer"
+    class="ticket-drawer glass-drawer"
     role="dialog"
     aria-modal="false"
     aria-labelledby="drawer-ticket-id"
@@ -2521,6 +2728,94 @@
             <dd id="drawer-ai-summary">—</dd>
           </div>
         </dl>
+
+        <!-- Dedicated Gemini Structured Analysis Card -->
+        <div id="drawer-gemini-card" class="drawer-gemini-card">
+          <div class="drawer-gemini-head">
+            <div>
+              <span class="drawer-eyebrow">Gemini Structured Intelligence</span>
+              <span id="drawer-ai-badge" class="health-badge is-unverified">Pending</span>
+            </div>
+            <div class="drawer-gemini-btns">
+              <button id="drawer-ai-analyze-btn" class="btn btn-primary btn-row-action" type="button">
+                Analyze with Gemini
+              </button>
+              <button id="drawer-ai-reanalyze-btn" class="btn btn-secondary btn-row-action" type="button">
+                Reanalyze
+              </button>
+            </div>
+          </div>
+
+          <p class="drawer-capability-note mono-meta">
+            AI-generated assessment (not verified fact). Original workflow severity &amp; Supabase record remain unchanged.
+          </p>
+
+          <div id="drawer-ai-conflict-banner" class="drawer-ai-conflict" hidden></div>
+
+          <div id="drawer-ai-body" class="drawer-ai-body" hidden>
+            <dl class="drawer-meta-grid">
+              <div class="drawer-meta-full">
+                <dt>AI Incident Summary</dt>
+                <dd id="drawer-ai-inc-summary">—</dd>
+              </div>
+              <div class="drawer-meta-full">
+                <dt>Problem Identification</dt>
+                <dd id="drawer-ai-problem">—</dd>
+              </div>
+              <div class="drawer-meta-full">
+                <dt>Root Cause Hypothesis</dt>
+                <dd id="drawer-ai-root-cause">—</dd>
+              </div>
+              <div class="drawer-meta-full">
+                <dt>Impact Assessment</dt>
+                <dd id="drawer-ai-impact">—</dd>
+              </div>
+              <div>
+                <dt>Public Safety Risk</dt>
+                <dd id="drawer-ai-risk" class="mono-meta">—</dd>
+              </div>
+              <div>
+                <dt>Recommended Priority</dt>
+                <dd id="drawer-ai-priority" class="mono-meta">—</dd>
+              </div>
+              <div>
+                <dt>Recommended Dept</dt>
+                <dd id="drawer-ai-dept">—</dd>
+              </div>
+              <div>
+                <dt>Estimated Urgency</dt>
+                <dd id="drawer-ai-urgency">—</dd>
+              </div>
+              <div>
+                <dt>Confidence Score</dt>
+                <dd id="drawer-ai-conf" class="mono-meta">—</dd>
+              </div>
+              <div>
+                <dt>Model / Analyzed At</dt>
+                <dd id="drawer-ai-meta" class="mono-meta">—</dd>
+              </div>
+              <div class="drawer-meta-full" id="drawer-ai-image-wrap" hidden>
+                <dt>Image Observations</dt>
+                <dd id="drawer-ai-image-obs">—</dd>
+              </div>
+              <div class="drawer-meta-full">
+                <dt>Suggested Response Actions</dt>
+                <dd><ul id="drawer-ai-actions-list" class="drawer-ai-list"></ul></dd>
+              </div>
+              <div class="drawer-meta-full">
+                <dt>Missing Information</dt>
+                <dd><ul id="drawer-ai-missing-list" class="drawer-ai-list"></ul></dd>
+              </div>
+            </dl>
+          </div>
+
+          <p id="drawer-ai-status-msg" class="drawer-action-status mono-meta" role="status" hidden></p>
+
+          <details class="drawer-ai-history-details">
+            <summary class="drawer-details-summary">AI Analysis History</summary>
+            <ul id="drawer-ai-history-list" class="drawer-ai-history-list"></ul>
+          </details>
+        </div>
       </section>
 
       <!-- D. Geographic Information -->

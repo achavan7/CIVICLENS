@@ -1,0 +1,160 @@
+{
+  "name": "WF-09-WEB-INTAKE",
+  "nodes": [
+    {
+      "id": "wf09-webhook",
+      "name": "Citizen Portal Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        200,
+        320
+      ],
+      "webhookId": "civiclens-web-intake",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "civiclens-web-intake",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": false
+        }
+      }
+    },
+    {
+      "id": "wf09-normalize",
+      "name": "Normalize Citizen Intake",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        320
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => {\n  const body = (item.json && (item.json.body || item.json)) || {};\n  const referenceId = String(body.reference_id || body.report_id || `CIVIC-WEB-${Date.now()}`).trim();\n  const category = String(body.category || 'other').trim().toLowerCase();\n  const lat = body.latitude !== undefined && body.latitude !== null && body.latitude !== '' ? Number(body.latitude) : null;\n  const lng = body.longitude !== undefined && body.longitude !== null && body.longitude !== '' ? Number(body.longitude) : null;\n  const location = String(body.location || [body.address, body.city, body.pin_code].filter(Boolean).join(', ') || 'Location not provided').trim();\n\n  return {\n    json: {\n      reference_id: referenceId,\n      report_id: referenceId,\n      issue_id: referenceId,\n      source: 'riseissue_web',\n      category,\n      issue_type: category === 'road_damage' ? 'pothole' : category,\n      description: String(body.description || '').trim(),\n      location,\n      address: String(body.address || '').trim(),\n      city: String(body.city || '').trim(),\n      pin_code: String(body.pin_code || '').trim(),\n      latitude: Number.isFinite(lat) ? lat : null,\n      longitude: Number.isFinite(lng) ? lng : null,\n      severity: category === 'road_damage' || category === 'waterlogging' ? 4 : 3,\n      risk_level: category === 'road_damage' || category === 'waterlogging' ? 'HIGH' : 'MEDIUM',\n      is_duplicate: false,\n      execution_id: $execution.id\n    },\n    binary: item.binary || {}\n  };\n});"
+      }
+    },
+    {
+      "id": "wf09-if-coords",
+      "name": "Has GPS Coordinates",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        700,
+        320
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-lat",
+              "leftValue": "={{ $json.latitude }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "wf09-route-ticket",
+      "name": "Invoke Router Contract Note",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        320
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Connect this node to your existing ATLAS/VISION/SCOUT/SENTINEL/VERITAS/ROUTER/Supabase pipeline.\n// It preserves reference_id -> civic_reports.report_id so no duplicate records are created.\nreturn $input.all().map((item) => ({\n  json: {\n    ok: true,\n    status: 'Processing',\n    executionId: item.json.execution_id || $execution.id,\n    report_id: item.json.report_id,\n    reference_id: item.json.reference_id,\n    issue_type: item.json.issue_type,\n    risk_level: item.json.risk_level,\n    location: item.json.location\n  }\n}));"
+      }
+    },
+    {
+      "id": "wf09-respond",
+      "name": "Respond to Backend",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1220,
+        320
+      ],
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {
+          "responseCode": 202
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Citizen Portal Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Citizen Intake",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Citizen Intake": {
+      "main": [
+        [
+          {
+            "node": "Has GPS Coordinates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has GPS Coordinates": {
+      "main": [
+        [
+          {
+            "node": "Invoke Router Contract Note",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Invoke Router Contract Note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Invoke Router Contract Note": {
+      "main": [
+        [
+          {
+            "node": "Respond to Backend",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}

@@ -1251,6 +1251,86 @@
     });
   }
 
+  function resolveAiEndpoint(path) {
+    const cfg = getConfig();
+    const raw = String(cfg.AI_API_URL || cfg.TICKET_API_URL || "http://localhost:8000/tickets").trim();
+    try {
+      const parsed = new URL(raw);
+      return `${parsed.origin}/api/ai${path}`;
+    } catch {
+      return `http://localhost:8000/api/ai${path}`;
+    }
+  }
+
+  async function requestAiApi(path, { method = "GET", body = null, operatorToken = "" } = {}) {
+    const headers = { Accept: "application/json" };
+    if (body !== null) headers["Content-Type"] = "application/json";
+    const token = String(operatorToken || "").trim();
+    if (token) headers.Authorization = `Bearer ${token}`;
+
+    const res = await fetch(resolveAiEndpoint(path), {
+      method,
+      headers,
+      body: body !== null ? JSON.stringify(body) : undefined,
+    });
+    const text = await res.text();
+    let data = null;
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch {
+      data = null;
+    }
+    if (!res.ok) {
+      const detail = (data && (data.detail || data.message)) || `HTTP ${res.status} ${res.statusText}`;
+      throw new Error(String(detail));
+    }
+    return data;
+  }
+
+  function fetchAiOverview({ operatorToken = "" } = {}) {
+    return requestAiApi("/overview", { operatorToken });
+  }
+
+  function fetchAiQueue({ status = "all", risk = "all", operatorToken = "" } = {}) {
+    const qs = new URLSearchParams();
+    if (status && status !== "all") qs.set("status", status);
+    if (risk && risk !== "all") qs.set("risk", risk);
+    const suffix = qs.toString() ? `/queue?${qs.toString()}` : "/queue";
+    return requestAiApi(suffix, { operatorToken });
+  }
+
+  function fetchIssueAiAnalyses(issueId, { operatorToken = "" } = {}) {
+    return requestAiApi(`/analyses/${encodeURIComponent(issueId)}`, { operatorToken });
+  }
+
+  function analyzeIssueWithAi(issueId, { reanalyze = false, operatorToken = "" } = {}) {
+    const route = reanalyze ? "reanalyze" : "analyze";
+    return requestAiApi(`/${route}/${encodeURIComponent(issueId)}`, {
+      method: "POST",
+      operatorToken,
+    });
+  }
+
+  function analyzeBatchWithAi({ limit = 5, includeFailed = true, operatorToken = "" } = {}) {
+    return requestAiApi("/analyze-batch", {
+      method: "POST",
+      body: { limit, include_failed: includeFailed },
+      operatorToken,
+    });
+  }
+
+  function fetchCityAiInsights({ operatorToken = "" } = {}) {
+    return requestAiApi("/city-insights", { operatorToken });
+  }
+
+  function askAiAssistant(question, { operatorToken = "" } = {}) {
+    return requestAiApi("/chat", {
+      method: "POST",
+      body: { question },
+      operatorToken,
+    });
+  }
+
   globalScope.CivicData = {
     validateCoordinates,
     hasValidCoordinates,
@@ -1263,6 +1343,13 @@
     submitReviewAction,
     fetchTicketDetails,
     updateTicketStatus,
+    fetchAiOverview,
+    fetchAiQueue,
+    fetchIssueAiAnalyses,
+    analyzeIssueWithAi,
+    analyzeBatchWithAi,
+    fetchCityAiInsights,
+    askAiAssistant,
     getInitialMockIssues,
     createSimulatedIncomingReport,
     advanceProcessingIssue,

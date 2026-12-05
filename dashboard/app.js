@@ -154,6 +154,7 @@ const MONITORED_AGENTS = [
 const NAV_META = {
   live: { title: "Live Operations", view: "live" },
   map: { title: "Incident Map", view: "map" },
+  aiIntel: { title: "AI Intelligence", view: "aiIntel" },
   agents: { title: "AI Agent Monitoring", view: "agents" },
   review: { title: "Review Queue", view: "review" },
   analytics: { title: "Analytics & Insights", view: "analytics" },
@@ -252,6 +253,17 @@ const state = {
   renderedMapNodes: new Map(),
   hasFitInitialBounds: false,
   lastFocusedRow: null,
+  ai: {
+    overview: null,
+    queueItems: [],
+    riskSummary: null,
+    cityInsights: null,
+    statusFilter: "all",
+    riskFilter: "all",
+    operatorToken: "",
+    currentIssueAnalyses: null,
+    isBusy: false,
+  },
 };
 
 const dom = {
@@ -364,6 +376,41 @@ const dom = {
   anDeptTableWrapper: document.getElementById("an-dept-table-wrapper"),
   anDeptTbody: document.getElementById("an-dept-tbody"),
   viewAgents: document.getElementById("view-agents"),
+  viewAiIntel: document.getElementById("view-ai-intel"),
+  aiModeBadge: document.getElementById("ai-mode-badge"),
+  aiModelBadge: document.getElementById("ai-model-badge"),
+  aiSourceBadge: document.getElementById("ai-source-badge"),
+  aiRefreshBtn: document.getElementById("ai-refresh-btn"),
+  aiBatchBtn: document.getElementById("ai-batch-btn"),
+  aiStatusBanner: document.getElementById("ai-status-banner"),
+  aiTokenInput: document.getElementById("ai-token-input"),
+  aiTokenApplyBtn: document.getElementById("ai-token-apply-btn"),
+  aiAuthState: document.getElementById("ai-auth-state"),
+  aiKpiAnalyzed: document.getElementById("ai-kpi-analyzed"),
+  aiKpiPending: document.getElementById("ai-kpi-pending"),
+  aiKpiCompleted: document.getElementById("ai-kpi-completed"),
+  aiKpiFailed: document.getElementById("ai-kpi-failed"),
+  aiKpiHighRisk: document.getElementById("ai-kpi-high-risk"),
+  aiKpiConfidence: document.getElementById("ai-kpi-confidence"),
+  aiQueueStatusFilter: document.getElementById("ai-queue-status-filter"),
+  aiQueueRiskFilter: document.getElementById("ai-queue-risk-filter"),
+  aiRiskCritical: document.getElementById("ai-risk-critical"),
+  aiRiskHigh: document.getElementById("ai-risk-high"),
+  aiRiskMedium: document.getElementById("ai-risk-medium"),
+  aiRiskLow: document.getElementById("ai-risk-low"),
+  aiRiskVerify: document.getElementById("ai-risk-verify"),
+  aiQueueEmpty: document.getElementById("ai-queue-empty"),
+  aiQueueEmptyCopy: document.getElementById("ai-queue-empty-copy"),
+  aiQueueList: document.getElementById("ai-queue-list"),
+  aiCityRefreshBtn: document.getElementById("ai-city-refresh-btn"),
+  aiCitySample: document.getElementById("ai-city-sample"),
+  aiCityRange: document.getElementById("ai-city-range"),
+  aiCityNarrative: document.getElementById("ai-city-narrative"),
+  aiRecommendationsList: document.getElementById("ai-recommendations-list"),
+  aiChatMessages: document.getElementById("ai-chat-messages"),
+  aiChatForm: document.getElementById("ai-chat-form"),
+  aiChatInput: document.getElementById("ai-chat-input"),
+  aiChatSendBtn: document.getElementById("ai-chat-send-btn"),
   viewTrack: document.getElementById("view-track"),
   viewSettings: document.getElementById("view-settings"),
   settingsModeBadge: document.getElementById("settings-mode-badge"),
@@ -671,6 +718,28 @@ const dom = {
   drawerVisionClass: document.getElementById("drawer-vision-class"),
   drawerAiSeverity: document.getElementById("drawer-ai-severity"),
   drawerAiSummary: document.getElementById("drawer-ai-summary"),
+  drawerGeminiCard: document.getElementById("drawer-gemini-card"),
+  drawerAiBadge: document.getElementById("drawer-ai-badge"),
+  drawerAiAnalyzeBtn: document.getElementById("drawer-ai-analyze-btn"),
+  drawerAiReanalyzeBtn: document.getElementById("drawer-ai-reanalyze-btn"),
+  drawerAiConflictBanner: document.getElementById("drawer-ai-conflict-banner"),
+  drawerAiBody: document.getElementById("drawer-ai-body"),
+  drawerAiIncSummary: document.getElementById("drawer-ai-inc-summary"),
+  drawerAiProblem: document.getElementById("drawer-ai-problem"),
+  drawerAiRootCause: document.getElementById("drawer-ai-root-cause"),
+  drawerAiImpact: document.getElementById("drawer-ai-impact"),
+  drawerAiRisk: document.getElementById("drawer-ai-risk"),
+  drawerAiPriority: document.getElementById("drawer-ai-priority"),
+  drawerAiDept: document.getElementById("drawer-ai-dept"),
+  drawerAiUrgency: document.getElementById("drawer-ai-urgency"),
+  drawerAiConf: document.getElementById("drawer-ai-conf"),
+  drawerAiMeta: document.getElementById("drawer-ai-meta"),
+  drawerAiImageWrap: document.getElementById("drawer-ai-image-wrap"),
+  drawerAiImageObs: document.getElementById("drawer-ai-image-obs"),
+  drawerAiActionsList: document.getElementById("drawer-ai-actions-list"),
+  drawerAiMissingList: document.getElementById("drawer-ai-missing-list"),
+  drawerAiStatusMsg: document.getElementById("drawer-ai-status-msg"),
+  drawerAiHistoryList: document.getElementById("drawer-ai-history-list"),
   drawerDepartment: document.getElementById("drawer-department"),
   drawerTicketRef: document.getElementById("drawer-ticket-ref"),
   drawerSeverityReason: document.getElementById("drawer-severity-reason"),
@@ -915,6 +984,9 @@ function getHashForRoute(navKey, subview = state.liveSubview) {
   if (navKey === "live") {
     return subview === "intelligence" ? "#live/intelligence" : "#live";
   }
+  if (navKey === "aiIntel") {
+    return "#ai-intel";
+  }
   return NAV_META[navKey] ? `#${navKey}` : "#live";
 }
 
@@ -925,6 +997,9 @@ function parseHashRoute(hashStr = window.location.hash) {
   }
   if (cleaned === "live/intelligence" || cleaned === "intelligence") {
     return { nav: "live", sub: "intelligence" };
+  }
+  if (cleaned === "ai-intel" || cleaned === "aiintel") {
+    return { nav: "aiIntel", sub: state.liveSubview };
   }
   if (NAV_META[cleaned]) {
     return { nav: cleaned, sub: state.liveSubview };
@@ -963,12 +1038,17 @@ function navigateTo(navKey, { updateHash = true } = {}) {
 
   dom.viewLive.hidden = meta.view !== "live";
   dom.viewMap.hidden = meta.view !== "map";
+  if (dom.viewAiIntel) dom.viewAiIntel.hidden = meta.view !== "aiIntel";
   dom.viewAgents.hidden = meta.view !== "agents";
   dom.viewReview.hidden = meta.view !== "review";
   dom.viewAnalytics.hidden = meta.view !== "analytics";
   dom.viewTrack.hidden = meta.view !== "track";
   if (dom.viewSettings) dom.viewSettings.hidden = meta.view !== "settings";
   dom.viewPlaceholder.hidden = meta.view !== "placeholder";
+
+  if (meta.view === "aiIntel") {
+    loadAiIntelligenceView();
+  }
 
   if (meta.view === "placeholder") {
     renderPlaceholderView(resolvedKey);
@@ -2616,6 +2696,7 @@ function openIssueDrawer(issue) {
   dom.drawerTelegramMeta.textContent = `${formatRelativeTime(issue.created_at)} · ✓✓`;
 
   renderTimelineList(dom.drawerTimeline, issue.workflow_log);
+  loadDrawerAiAnalysis(issue);
 
   dom.drawer.classList.add("is-open");
   dom.drawer.setAttribute("aria-hidden", "false");
@@ -6428,6 +6509,9 @@ function renderAll(shouldFitBounds = false) {
     }
   }
   renderSettingsView();
+  if (state.activeNav === "aiIntel") {
+    loadAiIntelligenceView({ includeInsights: false });
+  }
 }
 
 function setConnectionStatus(mode, message) {
@@ -7070,6 +7154,656 @@ if (dom.settingsCitySelect) {
     renderTrackViewMeta();
     renderSettingsView();
     showToast(`Operational city display set to ${state.selectedCity}.`);
+  });
+}
+
+// ── Gemini AI Intelligence Engine Integration ──────────────────────────────────
+
+function setDrawerAiStatusMsg(msg, tone = "info") {
+  if (!dom.drawerAiStatusMsg) return;
+  if (!msg) {
+    dom.drawerAiStatusMsg.hidden = true;
+    dom.drawerAiStatusMsg.textContent = "";
+    dom.drawerAiStatusMsg.className = "drawer-action-status mono-meta";
+    return;
+  }
+  dom.drawerAiStatusMsg.hidden = false;
+  dom.drawerAiStatusMsg.textContent = msg;
+  dom.drawerAiStatusMsg.className = `drawer-action-status mono-meta${
+    tone === "success" ? " is-success" : tone === "error" ? " is-error" : ""
+  }`;
+}
+
+function renderDrawerAiHistory(history) {
+  if (!dom.drawerAiHistoryList) return;
+  dom.drawerAiHistoryList.replaceChildren();
+  if (!Array.isArray(history) || history.length === 0) {
+    const li = document.createElement("li");
+    li.className = "empty-copy";
+    li.textContent = "No previous AI analysis runs recorded for this incident.";
+    dom.drawerAiHistoryList.appendChild(li);
+    return;
+  }
+
+  for (const h of history) {
+    const li = document.createElement("li");
+    li.className = "drawer-ai-history-item";
+    const head = document.createElement("div");
+    head.className = "drawer-ai-history-head";
+    const ver = document.createElement("strong");
+    ver.className = "mono-meta";
+    ver.textContent = `v${h.analysis_version} · ${h.analysis_status}`;
+    const meta = document.createElement("span");
+    meta.className = "mono-meta";
+    const confStr =
+      h.confidence_score !== null && h.confidence_score !== undefined
+        ? `${Math.round(h.confidence_score * 100)}%`
+        : "N/A";
+    meta.textContent = `${h.model_name || "—"} · ${confStr} · ${formatAbsoluteTime(h.analysis_timestamp)}`;
+    head.append(ver, meta);
+
+    const note = document.createElement("p");
+    note.className = "ai-queue-desc";
+    note.textContent = h.error_message || h.incident_summary || h.analysis_status;
+
+    li.append(head, note);
+    dom.drawerAiHistoryList.appendChild(li);
+  }
+}
+
+function applyDrawerAiPayload(payload, issue) {
+  if (!dom.drawerGeminiCard) return;
+  const statusStr = payload?.analysis_status || "Pending";
+  const latest = payload?.latest || null;
+
+  if (dom.drawerAiBadge) {
+    const cls =
+      statusStr === "Completed"
+        ? "is-ok"
+        : statusStr === "Failed"
+          ? "is-down"
+          : statusStr === "Processing" || statusStr === "Needs Reanalysis"
+            ? "is-warn"
+            : "is-unverified";
+    dom.drawerAiBadge.className = `health-badge ${cls}`;
+    dom.drawerAiBadge.textContent = statusStr;
+  }
+
+  const canRun = !state.isMockMode;
+  if (dom.drawerAiAnalyzeBtn) dom.drawerAiAnalyzeBtn.disabled = !canRun;
+  if (dom.drawerAiReanalyzeBtn) dom.drawerAiReanalyzeBtn.disabled = !canRun;
+
+  if (!latest || latest.analysis_status !== "Completed") {
+    if (dom.drawerAiBody) dom.drawerAiBody.hidden = true;
+    if (dom.drawerAiConflictBanner) dom.drawerAiConflictBanner.hidden = true;
+    if (latest && latest.analysis_status === "Failed" && latest.error_message) {
+      setDrawerAiStatusMsg(`Last AI run failed: ${latest.error_message}`, "error");
+    } else if (state.isMockMode) {
+      setDrawerAiStatusMsg("Demo mode active: live Gemini calls are disabled.", "info");
+    } else {
+      setDrawerAiStatusMsg("");
+    }
+    renderDrawerAiHistory(payload?.history || []);
+    return;
+  }
+
+  if (dom.drawerAiBody) dom.drawerAiBody.hidden = false;
+  dom.drawerAiIncSummary.textContent = latest.incident_summary || "—";
+  dom.drawerAiProblem.textContent = latest.problem_identification || "—";
+  dom.drawerAiRootCause.textContent = latest.root_cause_hypothesis || "—";
+  dom.drawerAiImpact.textContent = latest.impact_assessment || "—";
+  dom.drawerAiRisk.textContent = latest.public_safety_risk || "—";
+  dom.drawerAiPriority.textContent = latest.recommended_priority || "—";
+  dom.drawerAiDept.textContent = latest.recommended_department || "—";
+  dom.drawerAiUrgency.textContent = latest.estimated_urgency || "—";
+  dom.drawerAiConf.textContent =
+    latest.confidence_score !== null && latest.confidence_score !== undefined
+      ? `${Math.round(latest.confidence_score * 100)}%${latest.low_confidence ? " (Low Confidence)" : ""}`
+      : "—";
+  dom.drawerAiMeta.textContent = `${latest.model_name || "—"} · ${formatAbsoluteTime(latest.analysis_timestamp)}`;
+
+  if (dom.drawerAiImageWrap) {
+    if (latest.image_observations) {
+      dom.drawerAiImageWrap.hidden = false;
+      const support = latest.image_supports_description ? ` (${latest.image_supports_description})` : "";
+      dom.drawerAiImageObs.textContent = `${latest.image_observations}${support}`;
+    } else {
+      dom.drawerAiImageWrap.hidden = true;
+    }
+  }
+
+  dom.drawerAiActionsList.replaceChildren();
+  for (const act of latest.recommended_actions || []) {
+    const li = document.createElement("li");
+    li.textContent = act;
+    dom.drawerAiActionsList.appendChild(li);
+  }
+  if (!(latest.recommended_actions || []).length) {
+    const li = document.createElement("li");
+    li.textContent = "None specified";
+    dom.drawerAiActionsList.appendChild(li);
+  }
+
+  dom.drawerAiMissingList.replaceChildren();
+  for (const m of latest.missing_information || []) {
+    const li = document.createElement("li");
+    li.textContent = m;
+    dom.drawerAiMissingList.appendChild(li);
+  }
+  if (!(latest.missing_information || []).length) {
+    const li = document.createElement("li");
+    li.textContent = "No gaps flagged";
+    dom.drawerAiMissingList.appendChild(li);
+  }
+
+  if (dom.drawerAiConflictBanner) {
+    const alerts = [];
+    if (latest.has_conflict && latest.conflict_summary) {
+      alerts.push(`Assessment conflict with n8n/source: ${latest.conflict_summary}.`);
+    }
+    if (latest.low_confidence) {
+      alerts.push("Low AI confidence (<70%) — human operator verification recommended.");
+    }
+    if (alerts.length > 0) {
+      dom.drawerAiConflictBanner.hidden = false;
+      dom.drawerAiConflictBanner.textContent = alerts.join(" ");
+    } else {
+      dom.drawerAiConflictBanner.hidden = true;
+    }
+  }
+
+  renderDrawerAiHistory(payload?.history || []);
+  if (issue && statusStr === "Needs Reanalysis") {
+    setDrawerAiStatusMsg("Incident updated since last AI analysis — click Reanalyze to refresh.", "info");
+  }
+}
+
+async function loadDrawerAiAnalysis(issue) {
+  if (!dom.drawerGeminiCard || !issue) return;
+  if (state.isMockMode) {
+    applyDrawerAiPayload({ analysis_status: "Simulated Mode", latest: null, history: [] }, issue);
+    return;
+  }
+  try {
+    const payload = await DATA.fetchIssueAiAnalyses(issue.id, {
+      operatorToken: state.ai.operatorToken,
+    });
+    if (state.drawerIssueId === issue.id) {
+      state.ai.currentIssueAnalyses = payload;
+      applyDrawerAiPayload(payload, issue);
+    }
+  } catch {
+    if (state.drawerIssueId === issue.id) {
+      applyDrawerAiPayload({ analysis_status: "Backend Offline", latest: null, history: [] }, issue);
+    }
+  }
+}
+
+async function runDrawerGeminiAnalysis(reanalyze = false) {
+  const issue = getCurrentDrawerIssue();
+  if (!issue || state.isMockMode) return;
+  setDrawerAiStatusMsg(
+    reanalyze ? `Running Gemini reanalysis for ${issue.id}…` : `Analyzing ${issue.id} with Gemini…`,
+    "info"
+  );
+  if (dom.drawerAiAnalyzeBtn) dom.drawerAiAnalyzeBtn.disabled = true;
+  if (dom.drawerAiReanalyzeBtn) dom.drawerAiReanalyzeBtn.disabled = true;
+  try {
+    const rec = await DATA.analyzeIssueWithAi(issue.id, {
+      reanalyze,
+      operatorToken: state.ai.operatorToken,
+    });
+    const full = await DATA.fetchIssueAiAnalyses(issue.id, {
+      operatorToken: state.ai.operatorToken,
+    });
+    applyDrawerAiPayload(full, issue);
+    setDrawerAiStatusMsg(
+      rec.cached
+        ? `Loaded cached Gemini v${rec.analysis_version} analysis.`
+        : `Completed Gemini v${rec.analysis_version} analysis (${rec.model_name}).`,
+      "success"
+    );
+    if (state.activeNav === "aiIntel") {
+      loadAiIntelligenceView();
+    }
+  } catch (err) {
+    setDrawerAiStatusMsg(err?.message || "Gemini analysis failed.", "error");
+    await loadDrawerAiAnalysis(issue);
+  }
+}
+
+function renderAiQueueItems() {
+  if (!dom.aiQueueList) return;
+  dom.aiQueueList.replaceChildren();
+
+  const items = state.ai.queueItems || [];
+  if (items.length === 0) {
+    if (dom.aiQueueEmpty) dom.aiQueueEmpty.hidden = false;
+    return;
+  }
+  if (dom.aiQueueEmpty) dom.aiQueueEmpty.hidden = true;
+
+  for (const item of items) {
+    const li = document.createElement("li");
+    li.className = "ai-queue-item";
+
+    const head = document.createElement("div");
+    head.className = "ai-queue-item-head";
+
+    const title = document.createElement("strong");
+    title.className = "mono-meta";
+    title.textContent = item.ticket_id ? `${item.ticket_id} (${item.issue_id})` : item.issue_id;
+
+    const badges = document.createElement("div");
+    badges.className = "ai-queue-badges";
+
+    const stBadge = document.createElement("span");
+    const stCls =
+      item.analysis_status === "Completed"
+        ? "is-ok"
+        : item.analysis_status === "Failed"
+          ? "is-down"
+          : item.analysis_status === "Needs Reanalysis"
+            ? "is-warn"
+            : "is-unverified";
+    stBadge.className = `health-badge ${stCls}`;
+    stBadge.textContent = item.analysis_status;
+    badges.appendChild(stBadge);
+
+    if (item.source_risk) {
+      const srcPill = document.createElement("span");
+      srcPill.className = "intel-meta-chip mono-meta";
+      srcPill.textContent = `Official: ${item.source_risk}`;
+      badges.appendChild(srcPill);
+    }
+
+    const aiRec = item.analysis;
+    if (aiRec && aiRec.public_safety_risk) {
+      const aiPill = document.createElement("span");
+      aiPill.className = `health-badge ${
+        aiRec.public_safety_risk === "Critical" || aiRec.public_safety_risk === "High"
+          ? "is-down"
+          : aiRec.public_safety_risk === "Medium"
+            ? "is-warn"
+            : "is-ok"
+      }`;
+      aiPill.textContent = `AI Risk: ${aiRec.public_safety_risk}`;
+      badges.appendChild(aiPill);
+    }
+    if (aiRec && aiRec.has_conflict) {
+      const confPill = document.createElement("span");
+      confPill.className = "health-badge is-warn";
+      confPill.textContent = "Conflict";
+      badges.appendChild(confPill);
+    }
+    if (aiRec && aiRec.low_confidence) {
+      const lcPill = document.createElement("span");
+      lcPill.className = "health-badge is-warn";
+      lcPill.textContent = "Low Conf";
+      badges.appendChild(lcPill);
+    }
+
+    head.append(title, badges);
+
+    const desc = document.createElement("p");
+    desc.className = "ai-queue-desc";
+    desc.textContent =
+      (aiRec && aiRec.incident_summary) || item.description || "No description recorded.";
+
+    const actions = document.createElement("div");
+    actions.className = "ai-queue-actions";
+
+    const inspectBtn = document.createElement("button");
+    inspectBtn.type = "button";
+    inspectBtn.className = "btn btn-secondary btn-row-action";
+    inspectBtn.textContent = "Inspect in Drawer";
+    inspectBtn.addEventListener("click", () => {
+      const found = state.issues.find(
+        (x) => x.id === item.issue_id || (item.ticket_id && x.ticket_id === item.ticket_id)
+      );
+      if (found) openIssueDrawer(found);
+      else showToast(`Incident ${item.issue_id} not in current UI feed; refresh live feed.`);
+    });
+    actions.appendChild(inspectBtn);
+
+    if (!state.isMockMode) {
+      const analyzeBtn = document.createElement("button");
+      analyzeBtn.type = "button";
+      analyzeBtn.className = "btn btn-primary btn-row-action";
+      const isRe = item.analysis_status === "Completed" || item.analysis_status === "Needs Reanalysis";
+      analyzeBtn.textContent = isRe ? "Reanalyze" : "Analyze";
+      analyzeBtn.addEventListener("click", async () => {
+        analyzeBtn.disabled = true;
+        analyzeBtn.textContent = "Running…";
+        try {
+          await DATA.analyzeIssueWithAi(item.issue_id, {
+            reanalyze: isRe,
+            operatorToken: state.ai.operatorToken,
+          });
+          showToast(`Gemini analysis updated for ${item.issue_id}`);
+          await loadAiIntelligenceView();
+        } catch (err) {
+          showToast(`AI failed: ${err.message}`);
+          await loadAiIntelligenceView();
+        }
+      });
+      actions.appendChild(analyzeBtn);
+    }
+
+    li.append(head, desc, actions);
+    dom.aiQueueList.appendChild(li);
+  }
+}
+
+function renderCityInsightsPanel(insightsData) {
+  if (!dom.aiCityNarrative || !dom.aiRecommendationsList) return;
+  const stats = insightsData?.stats;
+  const narrative = insightsData?.gemini_narrative;
+
+  if (dom.aiCitySample) {
+    dom.aiCitySample.textContent = stats ? `Sample: ${stats.sample_size} incidents` : "Sample: 0";
+  }
+  if (dom.aiCityRange) {
+    dom.aiCityRange.textContent = stats ? `Range: ${stats.time_range}` : "Range: —";
+  }
+
+  dom.aiCityNarrative.replaceChildren();
+  if (narrative && narrative.executive_summary) {
+    const p = document.createElement("p");
+    p.textContent = narrative.executive_summary;
+    dom.aiCityNarrative.appendChild(p);
+    for (const group of [
+      narrative.emerging_patterns,
+      narrative.workload_observations,
+      narrative.priority_focus_notes,
+    ]) {
+      for (const line of group || []) {
+        const bp = document.createElement("p");
+        bp.className = "ai-queue-desc";
+        bp.textContent = `• ${line}`;
+        dom.aiCityNarrative.appendChild(bp);
+      }
+    }
+  } else if (stats && stats.sample_size > 0) {
+    const p = document.createElement("p");
+    const topCat = stats.most_frequent_category
+      ? `${stats.most_frequent_category[0]} (${stats.most_frequent_category[1]})`
+      : "N/A";
+    p.textContent = `Backend computed stats (${stats.sample_size} records): Top category is ${topCat}. ${
+      insightsData?.narrative_error ? `Gemini narrative unavailable: ${insightsData.narrative_error}` : ""
+    }`;
+    dom.aiCityNarrative.appendChild(p);
+  } else {
+    const p = document.createElement("p");
+    p.className = "empty-copy";
+    p.textContent = "No incidents available for city-wide insights.";
+    dom.aiCityNarrative.appendChild(p);
+  }
+
+  dom.aiRecommendationsList.replaceChildren();
+  const recs = stats?.recommendations || [];
+  if (recs.length === 0) {
+    const li = document.createElement("li");
+    li.className = "empty-copy";
+    li.textContent = "No area clusters or triage backlog recommendations currently flagged.";
+    dom.aiRecommendationsList.appendChild(li);
+    return;
+  }
+
+  for (const rec of recs) {
+    const li = document.createElement("li");
+    li.className = "ai-rec-card";
+    const head = document.createElement("div");
+    head.className = "ai-rec-head";
+    const t = document.createElement("strong");
+    t.textContent = rec.title;
+    const badge = document.createElement("span");
+    badge.className = `health-badge ${rec.priority === "High" ? "is-warn" : "is-unverified"}`;
+    badge.textContent = rec.priority || "Advisory";
+    head.append(t, badge);
+
+    const copy = document.createElement("p");
+    copy.className = "ai-rec-copy";
+    copy.textContent = rec.rationale;
+
+    const refs = document.createElement("div");
+    refs.className = "ai-rec-refs";
+    for (const iid of rec.supporting_issue_ids || []) {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "track-chip";
+      chip.textContent = iid;
+      chip.addEventListener("click", () => {
+        const found = state.issues.find((x) => x.id === iid || x.ticket_id === iid);
+        if (found) openIssueDrawer(found);
+      });
+      refs.appendChild(chip);
+    }
+
+    li.append(head, copy, refs);
+    dom.aiRecommendationsList.appendChild(li);
+  }
+}
+
+function appendAiChatBubble(role, text, supportingIds = [], metaNote = "") {
+  if (!dom.aiChatMessages) return;
+  const box = document.createElement("div");
+  box.className = `ai-chat-msg is-${role}`;
+
+  const p = document.createElement("p");
+  p.style.margin = "0";
+  p.textContent = text;
+  box.appendChild(p);
+
+  if (Array.isArray(supportingIds) && supportingIds.length > 0) {
+    const refs = document.createElement("div");
+    refs.className = "ai-rec-refs";
+    for (const iid of supportingIds) {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "track-chip";
+      chip.textContent = iid;
+      chip.addEventListener("click", () => {
+        const found = state.issues.find((x) => x.id === iid || x.ticket_id === iid);
+        if (found) openIssueDrawer(found);
+      });
+      refs.appendChild(chip);
+    }
+    box.appendChild(refs);
+  }
+
+  if (metaNote) {
+    const m = document.createElement("span");
+    m.className = "mono-meta";
+    m.style.color = "var(--text-muted)";
+    m.textContent = metaNote;
+    box.appendChild(m);
+  }
+
+  dom.aiChatMessages.appendChild(box);
+  dom.aiChatMessages.scrollTop = dom.aiChatMessages.scrollHeight;
+}
+
+async function loadAiIntelligenceView({ includeInsights = false } = {}) {
+  if (!dom.viewAiIntel) return;
+  if (state.isMockMode) {
+    dom.aiModeBadge.textContent = "DEMO / SIMULATED";
+    dom.aiModeBadge.className = "intel-meta-chip is-demo";
+    dom.aiModelBadge.textContent = "Model: Simulated (Backend bypassed)";
+    dom.aiSourceBadge.textContent = "Source: Client Mock Stream";
+    dom.aiKpiAnalyzed.textContent = "0";
+    dom.aiKpiPending.textContent = String(state.issues.length);
+    dom.aiKpiCompleted.textContent = "0";
+    dom.aiKpiFailed.textContent = "0";
+    dom.aiKpiHighRisk.textContent = "0";
+    dom.aiKpiConfidence.textContent = "N/A";
+    dom.aiBatchBtn.disabled = true;
+    dom.aiChatSendBtn.disabled = true;
+    dom.aiCityRefreshBtn.disabled = true;
+    state.ai.queueItems = state.issues.map((i) => ({
+      issue_id: i.id,
+      ticket_id: i.ticket_id,
+      description: i.description,
+      source_risk: i.severity_score >= 4 ? "High" : "Medium",
+      analysis_status: "Pending",
+      analysis: null,
+    }));
+    renderAiQueueItems();
+    renderCityInsightsPanel({ stats: { sample_size: state.issues.length, time_range: "Mock mode", recommendations: [] } });
+    return;
+  }
+
+  dom.aiBatchBtn.disabled = false;
+  dom.aiChatSendBtn.disabled = false;
+  dom.aiCityRefreshBtn.disabled = false;
+
+  try {
+    const [ov, queue] = await Promise.all([
+      DATA.fetchAiOverview({ operatorToken: state.ai.operatorToken }),
+      DATA.fetchAiQueue({
+        status: state.ai.statusFilter,
+        risk: state.ai.riskFilter,
+        operatorToken: state.ai.operatorToken,
+      }),
+    ]);
+
+    state.ai.overview = ov;
+    state.ai.queueItems = queue.items || [];
+    state.ai.riskSummary = queue.risk_summary || {};
+
+    dom.aiModeBadge.textContent = ov.gemini_configured ? "Live Gemini AI" : "Backend Connected (No Key)";
+    dom.aiModeBadge.className = `intel-meta-chip ${ov.gemini_configured ? "is-live" : "is-error"}`;
+    dom.aiModelBadge.textContent = `Model: ${ov.model_name || "—"}`;
+    dom.aiSourceBadge.textContent = `Source: ${ov.data_source || "—"}`;
+    dom.aiAuthState.textContent = ov.auth_required ? "Operator token required" : "Open local dev mode";
+
+    dom.aiKpiAnalyzed.textContent = String(ov.analyzed_count ?? 0);
+    dom.aiKpiPending.textContent = String((ov.pending_count ?? 0) + (ov.needs_reanalysis_count ?? 0));
+    dom.aiKpiCompleted.textContent = String(ov.completed_count ?? 0);
+    dom.aiKpiFailed.textContent = String(ov.failed_count ?? 0);
+    dom.aiKpiHighRisk.textContent = String(ov.high_risk_count ?? 0);
+    dom.aiKpiConfidence.textContent =
+      ov.average_confidence !== null && ov.average_confidence !== undefined
+        ? `${Math.round(ov.average_confidence * 100)}%`
+        : "N/A";
+
+    const rs = state.ai.riskSummary;
+    dom.aiRiskCritical.textContent = String(rs.Critical ?? 0);
+    dom.aiRiskHigh.textContent = String(rs.High ?? 0);
+    dom.aiRiskMedium.textContent = String(rs.Medium ?? 0);
+    dom.aiRiskLow.textContent = String(rs.Low ?? 0);
+    dom.aiRiskVerify.textContent = String(rs["Needs Human Verification"] ?? 0);
+
+    renderAiQueueItems();
+
+    if (includeInsights || !state.ai.cityInsights) {
+      const insights = await DATA.fetchCityAiInsights({ operatorToken: state.ai.operatorToken });
+      state.ai.cityInsights = insights;
+      renderCityInsightsPanel(insights);
+    }
+  } catch (err) {
+    dom.aiModeBadge.textContent = "AI Backend Unavailable";
+    dom.aiModeBadge.className = "intel-meta-chip is-error";
+    dom.aiAuthState.textContent = err?.message || "Connection failed";
+    state.ai.queueItems = [];
+    renderAiQueueItems();
+  }
+}
+
+if (dom.drawerAiAnalyzeBtn) {
+  dom.drawerAiAnalyzeBtn.addEventListener("click", () => runDrawerGeminiAnalysis(false));
+}
+if (dom.drawerAiReanalyzeBtn) {
+  dom.drawerAiReanalyzeBtn.addEventListener("click", () => runDrawerGeminiAnalysis(true));
+}
+if (dom.aiRefreshBtn) {
+  dom.aiRefreshBtn.addEventListener("click", () => loadAiIntelligenceView({ includeInsights: false }));
+}
+if (dom.aiCityRefreshBtn) {
+  dom.aiCityRefreshBtn.addEventListener("click", async () => {
+    if (state.isMockMode) return;
+    dom.aiCityRefreshBtn.disabled = true;
+    try {
+      const insights = await DATA.fetchCityAiInsights({ operatorToken: state.ai.operatorToken });
+      state.ai.cityInsights = insights;
+      renderCityInsightsPanel(insights);
+    } catch (err) {
+      showToast(`City insights failed: ${err.message}`);
+    } finally {
+      dom.aiCityRefreshBtn.disabled = false;
+    }
+  });
+}
+if (dom.aiBatchBtn) {
+  dom.aiBatchBtn.addEventListener("click", async () => {
+    if (state.isMockMode) return;
+    dom.aiBatchBtn.disabled = true;
+    dom.aiBatchBtn.textContent = "Analyzing Batch…";
+    try {
+      const res = await DATA.analyzeBatchWithAi({
+        limit: 5,
+        includeFailed: true,
+        operatorToken: state.ai.operatorToken,
+      });
+      showToast(`AI batch complete: ${res.succeeded} succeeded, ${res.failed} failed.`);
+      await loadAiIntelligenceView({ includeInsights: true });
+    } catch (err) {
+      showToast(`Batch analysis error: ${err.message}`);
+    } finally {
+      dom.aiBatchBtn.disabled = false;
+      dom.aiBatchBtn.textContent = "Analyze Pending (5)";
+    }
+  });
+}
+if (dom.aiTokenApplyBtn && dom.aiTokenInput) {
+  dom.aiTokenApplyBtn.addEventListener("click", () => {
+    state.ai.operatorToken = dom.aiTokenInput.value.trim();
+    showToast(state.ai.operatorToken ? "Session operator token applied." : "Session operator token cleared.");
+    loadAiIntelligenceView({ includeInsights: false });
+  });
+}
+if (dom.aiQueueStatusFilter) {
+  dom.aiQueueStatusFilter.addEventListener("change", (e) => {
+    state.ai.statusFilter = e.target.value;
+    loadAiIntelligenceView({ includeInsights: false });
+  });
+}
+if (dom.aiQueueRiskFilter) {
+  dom.aiQueueRiskFilter.addEventListener("change", (e) => {
+    state.ai.riskFilter = e.target.value;
+    loadAiIntelligenceView({ includeInsights: false });
+  });
+}
+for (const btn of document.querySelectorAll(".ai-quick-prompt")) {
+  btn.addEventListener("click", () => {
+    if (dom.aiChatInput) {
+      dom.aiChatInput.value = btn.dataset.prompt || btn.textContent.trim();
+      dom.aiChatForm.requestSubmit();
+    }
+  });
+}
+if (dom.aiChatForm) {
+  dom.aiChatForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const q = (dom.aiChatInput?.value || "").trim();
+    if (!q || state.isMockMode) return;
+    appendAiChatBubble("user", q);
+    dom.aiChatInput.value = "";
+    dom.aiChatSendBtn.disabled = true;
+    try {
+      const res = await DATA.askAiAssistant(q, { operatorToken: state.ai.operatorToken });
+      const lim = res.limitations ? ` (${res.limitations})` : "";
+      appendAiChatBubble(
+        "assistant",
+        `${res.answer}${lim}`,
+        res.supporting_issue_ids || [],
+        `Sample: ${res.sample_size} records · ${res.time_range} · ${res.model_name}`
+      );
+    } catch (err) {
+      appendAiChatBubble("system", `Assistant error: ${err.message}`);
+    } finally {
+      dom.aiChatSendBtn.disabled = false;
+    }
   });
 }
 
