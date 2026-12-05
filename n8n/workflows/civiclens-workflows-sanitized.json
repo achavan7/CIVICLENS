@@ -1,0 +1,2304 @@
+[
+  {
+    "updatedAt": "2026-12-03T18:37:45.616Z",
+    "createdAt": "2026-12-02T17:54:23.817Z",
+    "id": "1UzuehMQb5MkCYlQ",
+    "name": "WF-01 - INTAKE",
+    "description": null,
+    "active": false,
+    "isArchived": false,
+    "nodes": [
+      {
+        "parameters": {
+          "httpMethod": "POST",
+          "path": "e6c244d1-4c29-4a67-8973-b755ca08a8c4",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 2.2,
+        "position": [
+          0,
+          0
+        ],
+        "id": "e5997e69-e5fd-4ce2-a177-0358aa1cf8a5",
+        "name": "Webhook",
+        "webhookId": "e6c244d1-4c29-4a67-8973-b755ca08a8c4"
+      },
+      {
+        "parameters": {
+          "jsCode": "\nconst complaint = $input.first().json.body;\n\nreturn [\n  {\n    json: {\n      report_id: \"CIVIC-001\",\n      citizen_name: complaint.citizen_name,\n      description: complaint.issue_description,\n      issue_type: complaint.issue_type,\n      location: complaint.location,\n      latitude: complaint.latitude,\n      longitude: complaint.longitude,\n      submitted_at: complaint.submitted_at,\n      status: \"RECEIVED\"\n    }\n  }\n];\n"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          224,
+          0
+        ],
+        "id": "acc06b5b-81fa-4500-bc20-81f6ae37fc7b",
+        "name": "Code in JavaScript"
+      },
+      {
+        "parameters": {
+          "promptType": "define",
+          "text": "=\nYou are VISION, the issue classification agent of CIVICLENS.\n\nAnalyse the following citizen complaint:\n\nCitizen name: {{ $json.citizen_name }}\nDescription: {{ $json.description }}\nSubmitted issue type: {{ $json.issue_type }}\nLocation: {{ $json.location }}\n\nYour tasks:\n1. Identify the most likely civic issue category.\n2. Choose one category from: pothole, garbage, waterlogging, damaged_public_asset, other.\n3. Assess the severity as LOW, MEDIUM, HIGH, or CRITICAL.\n4. Explain your reasoning briefly.\n5. Return only valid JSON in this format:\n\n{\n  \"issue_category\": \"pothole\",\n  \"severity\": \"HIGH\",\n  \"confidence\": 0.95,\n  \"reason\": \"Large pothole reported on a road.\"\n}\n",
+          "batching": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.chainLlm",
+        "typeVersion": 1.9,
+        "position": [
+          576,
+          0
+        ],
+        "id": "0b0230af-c2a1-467f-9966-ede987f49664",
+        "name": "Basic LLM Chain"
+      },
+      {
+        "parameters": {
+          "modelName": "models/gemini-3.1-flash-lite",
+          "options": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+        "typeVersion": 1.2,
+        "position": [
+          512,
+          224
+        ],
+        "id": "7917b6bc-76bb-4dde-af75-ad972d8bbafe",
+        "name": "Google Gemini Chat Model",
+        "credentials": {
+          "googlePalmApi": {
+            "id": "NPOpFXXETAyXvqgW",
+            "name": "Google Gemini(PaLM) Api account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "updates": [
+            "message"
+          ],
+          "additionalFields": {}
+        },
+        "type": "n8n-nodes-base.telegramTrigger",
+        "typeVersion": 1.5,
+        "position": [
+          720,
+          176
+        ],
+        "id": "4a2472fd-ecb3-4993-bc7f-c45ced7364b6",
+        "name": "Telegram Trigger",
+        "webhookId": "dcadeadd-cccc-4706-807d-2b58608fa50e",
+        "credentials": {
+          "telegramApi": {
+            "id": "KTCNu7Id1ULtLMDB",
+            "name": "Telegram account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "jsCode": "const message = $input.first().json.message;\n\nconst citizenName = [\n  message.from?.first_name,\n  message.from?.last_name\n].filter(Boolean).join(\" \") || \"Anonymous\";\n\nconst description = message.text || message.caption || \"\";\n\nconst latitude = message.location?.latitude ?? null;\nconst longitude = message.location?.longitude ?? null;\n\nconst location = message.location\n  ? `${latitude}, ${longitude}`\n  : \"Location not provided\";\n\nreturn [\n  {\n    json: {\n      report_id: `CIVIC-TG-${$execution.id}`,\n      citizen_name: citizenName,\n      description: description,\n      issue_type: \"unknown\",\n      location: location,\n      latitude: latitude,\n      longitude: longitude,\n      submitted_at: new Date().toISOString(),\n      source: \"Telegram\",\n      telegram_chat_id: message.chat.id,\n      status: \"RECEIVED\"\n    }\n  }\n];"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          880,
+          176
+        ],
+        "id": "a3c6e810-0299-4f8a-a1d3-8f28e206e873",
+        "name": "Normalize Telegram Complaint"
+      },
+      {
+        "parameters": {
+          "workflowId": {
+            "__rl": true,
+            "value": "tmDmVmyFcn5jIPhD",
+            "mode": "list",
+            "cachedResultUrl": "/workflow/tmDmVmyFcn5jIPhD",
+            "cachedResultName": "WF-02 - ATLAS"
+          },
+          "workflowInputs": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "report_id": "={{ $json.report_id }}",
+              "citizen_name": "={{ $json.citizen_name }}",
+              "description": "={{ $json.description }}",
+              "issue_type": "={{ $json.issue_type }}",
+              "location": "={{ $json.location }}",
+              "latitude": "={{ $json.latitude }}",
+              "longitude": "={{ $json.longitude }}",
+              "submitted_at": "={{ $json.submitted_at }}"
+            },
+            "matchingColumns": [],
+            "schema": [
+              {
+                "id": "report_id",
+                "displayName": "report_id",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string",
+                "removed": false
+              },
+              {
+                "id": "citizen_name",
+                "displayName": "citizen_name",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string",
+                "removed": false
+              },
+              {
+                "id": "description",
+                "displayName": "description",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string",
+                "removed": false
+              },
+              {
+                "id": "issue_type",
+                "displayName": "issue_type",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string",
+                "removed": false
+              },
+              {
+                "id": "location",
+                "displayName": "location",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string",
+                "removed": false
+              },
+              {
+                "id": "latitude",
+                "displayName": "latitude",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "number",
+                "removed": false
+              },
+              {
+                "id": "longitude",
+                "displayName": "longitude",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "number",
+                "removed": false
+              },
+              {
+                "id": "submitted_at",
+                "displayName": "submitted_at",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string",
+                "removed": false
+              }
+            ],
+            "attemptToConvertTypes": true,
+            "convertFieldsToString": true
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.executeWorkflow",
+        "typeVersion": 1.4,
+        "position": [
+          1104,
+          176
+        ],
+        "id": "c1d50b00-3831-4a47-907b-d1aee34ed0ac",
+        "name": "Call 'WF-02 - ATLAS'"
+      }
+    ],
+    "connections": {
+      "Webhook": {
+        "main": [
+          [
+            {
+              "node": "Code in JavaScript",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Google Gemini Chat Model": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "Basic LLM Chain",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Code in JavaScript": {
+        "main": [
+          [
+            {
+              "node": "Basic LLM Chain",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Telegram Trigger": {
+        "main": [
+          [
+            {
+              "node": "Normalize Telegram Complaint",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Normalize Telegram Complaint": {
+        "main": [
+          [
+            {
+              "node": "Call 'WF-02 - ATLAS'",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1",
+      "binaryMode": "separate",
+      "availableInMCP": true
+    },
+    "staticData": null,
+    "meta": {
+      "templateCredsSetupCompleted": true
+    },
+    "nodeGroups": [],
+    "pinData": {},
+    "versionId": "25a91644-6123-48c9-bb7e-d7c6297742c3",
+    "activeVersionId": null,
+    "versionCounter": 38,
+    "triggerCount": 0,
+    "sourceWorkflowId": null,
+    "tags": [],
+    "shared": [
+      {
+        "updatedAt": "2026-12-02T17:54:23.821Z",
+        "createdAt": "2026-12-02T17:54:23.821Z",
+        "role": "workflow:owner",
+        "workflowId": "1UzuehMQb5MkCYlQ",
+        "projectId": "IkVzPNfv9kKR1uk8",
+        "project": {
+          "updatedAt": "2026-12-02T09:50:29.815Z",
+          "createdAt": "2026-11-02T06:46:42.672Z",
+          "id": "IkVzPNfv9kKR1uk8",
+          "name": "Ananya  Chavan <ananyachavan5926@gmail.com>",
+          "type": "personal",
+          "icon": null,
+          "description": null,
+          "customTelemetryTags": [],
+          "creatorId": "8dd7a98c-1e5c-4457-a039-f1acf6fd00ec"
+        }
+      }
+    ],
+    "versionMetadata": {
+      "name": null,
+      "description": null
+    }
+  },
+  {
+    "updatedAt": "2026-12-03T09:47:37.429Z",
+    "createdAt": "2026-12-03T09:14:02.205Z",
+    "id": "p0PdSZVG7l8Xolgx",
+    "name": "WF-04 - SCOUT",
+    "description": null,
+    "active": false,
+    "isArchived": false,
+    "nodes": [
+      {
+        "parameters": {
+          "workflowInputs": {
+            "values": [
+              {
+                "name": "report_id"
+              },
+              {
+                "name": "location"
+              },
+              {
+                "name": "latitude",
+                "type": "number"
+              },
+              {
+                "name": "longitude",
+                "type": "number"
+              }
+            ]
+          }
+        },
+        "type": "n8n-nodes-base.executeWorkflowTrigger",
+        "typeVersion": 1.3,
+        "position": [
+          0,
+          0
+        ],
+        "id": "5efc74e2-2628-4b1a-9fbf-c80cec4deb77",
+        "name": "When Executed by Another Workflow"
+      },
+      {
+        "parameters": {
+          "url": "https://nominatim.openstreetmap.org/reverse",
+          "sendQuery": true,
+          "queryParameters": {
+            "parameters": [
+              {
+                "name": "format",
+                "value": "jsonv2"
+              },
+              {
+                "name": "lat",
+                "value": "={{ $json.latitude }}"
+              },
+              {
+                "name": "lon",
+                "value": "={{ $json.longitude }}"
+              }
+            ]
+          },
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "User-Agent",
+                "value": "CIVICLENS/1.0 (student civic intelligence project)"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.5,
+        "position": [
+          208,
+          144
+        ],
+        "id": "e4b4b513-aa2b-4e25-8bc5-c9fc6b739f85",
+        "name": "HTTP Request"
+      },
+      {
+        "parameters": {
+          "mode": "combine",
+          "combineBy": "combineByPosition",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.merge",
+        "typeVersion": 3.2,
+        "position": [
+          400,
+          0
+        ],
+        "id": "7b06f67f-d119-47fb-b878-acc341d04835",
+        "name": "Merge"
+      },
+      {
+        "parameters": {
+          "jsCode": "const data = $input.first().json;\n\nconst address = data.address || {};\n\nreturn [\n  {\n    json: {\n      report_id: data.report_id,\n\n      original_location: data.location,\n      original_latitude: data.latitude,\n      original_longitude: data.longitude,\n\n      nearby_place: data.name || null,\n      full_address: data.display_name || null,\n\n      road: address.road || null,\n      neighbourhood: address.neighbourhood || null,\n      suburb: address.suburb || null,\n      city: address.city || null,\n      state: address.state || null,\n      postcode: address.postcode || null,\n      country: address.country || null,\n\n      location_status: \"GEOCODED\",\n      source: \"OpenStreetMap Nominatim\"\n    }\n  }\n];"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          576,
+          -16
+        ],
+        "id": "4cc082db-24e1-400d-9329-552f6d86594b",
+        "name": "SCOUT - Format Location Data"
+      }
+    ],
+    "connections": {
+      "When Executed by Another Workflow": {
+        "main": [
+          [
+            {
+              "node": "HTTP Request",
+              "type": "main",
+              "index": 0
+            },
+            {
+              "node": "Merge",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "HTTP Request": {
+        "main": [
+          [
+            {
+              "node": "Merge",
+              "type": "main",
+              "index": 1
+            }
+          ]
+        ]
+      },
+      "Merge": {
+        "main": [
+          [
+            {
+              "node": "SCOUT - Format Location Data",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "SCOUT - Format Location Data": {
+        "main": [
+          []
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1",
+      "binaryMode": "separate",
+      "availableInMCP": true
+    },
+    "staticData": null,
+    "meta": null,
+    "nodeGroups": [],
+    "pinData": {
+      "When Executed by Another Workflow": [
+        {
+          "json": {
+            "report_id": "CIVIC-001",
+            "location": "Bengaluru, Karnataka",
+            "latitude": 12.9716,
+            "longitude": 77.5946
+          }
+        }
+      ]
+    },
+    "versionId": "a8ac00a7-fedb-4e07-bf3b-7e1632214c70",
+    "activeVersionId": null,
+    "versionCounter": 44,
+    "triggerCount": 0,
+    "sourceWorkflowId": null,
+    "tags": [],
+    "shared": [
+      {
+        "updatedAt": "2026-12-03T09:14:02.208Z",
+        "createdAt": "2026-12-03T09:14:02.208Z",
+        "role": "workflow:owner",
+        "workflowId": "p0PdSZVG7l8Xolgx",
+        "projectId": "IkVzPNfv9kKR1uk8",
+        "project": {
+          "updatedAt": "2026-12-02T09:50:29.815Z",
+          "createdAt": "2026-11-02T06:46:42.672Z",
+          "id": "IkVzPNfv9kKR1uk8",
+          "name": "Ananya  Chavan <ananyachavan5926@gmail.com>",
+          "type": "personal",
+          "icon": null,
+          "description": null,
+          "customTelemetryTags": [],
+          "creatorId": "8dd7a98c-1e5c-4457-a039-f1acf6fd00ec"
+        }
+      }
+    ],
+    "versionMetadata": {
+      "name": null,
+      "description": null
+    }
+  },
+  {
+    "updatedAt": "2026-12-03T17:07:17.255Z",
+    "createdAt": "2026-12-03T09:50:04.452Z",
+    "id": "iJW6oQSuCToovli4",
+    "name": "WF-05 - SENTINEL",
+    "description": null,
+    "active": false,
+    "isArchived": false,
+    "nodes": [
+      {
+        "parameters": {
+          "workflowInputs": {
+            "values": [
+              {
+                "name": "report_id"
+              },
+              {
+                "name": "description"
+              },
+              {
+                "name": "issue_type"
+              },
+              {
+                "name": "vision_severity"
+              },
+              {
+                "name": "confidence",
+                "type": "number"
+              },
+              {
+                "name": "location"
+              },
+              {
+                "name": "road"
+              },
+              {
+                "name": "neighbourhood"
+              },
+              {
+                "name": "city"
+              },
+              {
+                "name": "state"
+              }
+            ]
+          }
+        },
+        "type": "n8n-nodes-base.executeWorkflowTrigger",
+        "typeVersion": 1.3,
+        "position": [
+          0,
+          0
+        ],
+        "id": "ceb08b81-9f84-4a1a-bab8-a3d546450a8b",
+        "name": "When Executed by Another Workflow"
+      },
+      {
+        "parameters": {
+          "modelName": "models/gemini-3.5-flash-lite",
+          "options": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+        "typeVersion": 1.2,
+        "position": [
+          160,
+          208
+        ],
+        "id": "9a6440b2-f2ac-400a-95fd-4d06ea758db2",
+        "name": "Google Gemini Chat Model",
+        "credentials": {
+          "googlePalmApi": {
+            "id": "NPOpFXXETAyXvqgW",
+            "name": "Google Gemini(PaLM) Api account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "promptType": "define",
+          "text": "=\nYou are SENTINEL, the risk assessment agent of CIVICLENS, an AI City Intelligence System.\n\nYour job is to assess how urgently a reported civic issue needs attention.\n\nAnalyze the complaint information below:\n\n{{ JSON.stringify($json, null, 2) }}\n\nConsider:\n1. Type of civic issue.\n2. Severity reported by VISION.\n3. Confidence score from VISION.\n4. Description of the problem.\n5. Road and neighbourhood context.\n6. Potential danger to citizens and traffic.\n\nAssign exactly one risk level:\n- LOW: Minor issue with little immediate danger.\n- MEDIUM: Issue needs attention but has limited immediate danger.\n- HIGH: Significant safety concern requiring prompt action.\n- CRITICAL: Immediate serious danger requiring urgent intervention.\n\nDo not invent facts. If information is missing, mention it.\n\nReturn your result in JSON format with these fields:\n{\n  \"report_id\": \"string\",\n  \"risk_level\": \"LOW, MEDIUM, HIGH, or CRITICAL\",\n  \"risk_score\": 1,\n  \"reason\": \"Explain why this risk level was assigned\",\n  \"recommended_action\": \"What should the civic department do?\",\n  \"requires_urgent_attention\": true\n}\n",
+          "messages": {
+            "messageValues": []
+          },
+          "batching": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.chainLlm",
+        "typeVersion": 1.9,
+        "position": [
+          224,
+          0
+        ],
+        "id": "1ff3ea97-83b2-4388-b4b2-41f041c71bf8",
+        "name": "SENTINEL - Risk Assessment"
+      },
+      {
+        "parameters": {
+          "jsCode": "\nconst result = $input.first().json.text;\n\n// Remove Markdown code fences\nconst cleaned = result\n  .replace(/```json/g, \"\")\n  .replace(/```/g, \"\")\n  .trim();\n\n// Convert text into actual JSON\nconst assessment = JSON.parse(cleaned);\n\nreturn [\n  {\n    json: assessment\n  }\n];\n"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          528,
+          0
+        ],
+        "id": "890d7d09-cfc2-41ef-bbbd-9c9d4d117606",
+        "name": "SENTINEL - Parse Risk Assessment"
+      }
+    ],
+    "connections": {
+      "When Executed by Another Workflow": {
+        "main": [
+          [
+            {
+              "node": "SENTINEL - Risk Assessment",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Google Gemini Chat Model": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "SENTINEL - Risk Assessment",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "SENTINEL - Risk Assessment": {
+        "main": [
+          [
+            {
+              "node": "SENTINEL - Parse Risk Assessment",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1",
+      "binaryMode": "separate",
+      "availableInMCP": true
+    },
+    "staticData": null,
+    "meta": {
+      "templateCredsSetupCompleted": true
+    },
+    "nodeGroups": [],
+    "pinData": {
+      "When Executed by Another Workflow": [
+        {
+          "json": {
+            "report_id": "CIVIC-001",
+            "description": "A very large pothole is present in the middle of the main road and vehicles are struggling to pass.",
+            "issue_type": "pothole",
+            "vision_severity": "HIGH",
+            "confidence": 0.94,
+            "location": "Bengaluru, Karnataka",
+            "road": "MG Road",
+            "neighbourhood": "Ashokanagar",
+            "city": "Bengaluru",
+            "state": "Karnataka"
+          }
+        }
+      ],
+      "SENTINEL - Risk Assessment": [
+        {
+          "json": {
+            "text": "```json\n{\n  \"report_id\": \"CIVIC-001\",\n  \"risk_level\": \"CRITICAL\",\n  \"risk_score\": 10,\n  \"reason\": \"The pothole is identified as 'very large' and is situated in the middle of MG Road, a major arterial route in Bengaluru. Given the high vision severity and the observation that vehicles are struggling to pass, there is an imminent risk of traffic accidents, vehicle damage, and potential injury to commuters. The high confidence score (0.94) reinforces the reliability of this assessment.\",\n  \"recommended_action\": \"Immediate deployment of a road maintenance crew to barricade the hazard and perform emergency filling/asphalt repair. Traffic police should be notified to manage flow around the area until repairs are complete.\",\n  \"requires_urgent_attention\": true\n}\n```"
+          }
+        }
+      ]
+    },
+    "versionId": "025aa792-cfcd-427f-9f85-fb87a0fc67e8",
+    "activeVersionId": null,
+    "versionCounter": 39,
+    "triggerCount": 0,
+    "sourceWorkflowId": null,
+    "tags": [],
+    "shared": [
+      {
+        "updatedAt": "2026-12-03T09:50:04.454Z",
+        "createdAt": "2026-12-03T09:50:04.454Z",
+        "role": "workflow:owner",
+        "workflowId": "iJW6oQSuCToovli4",
+        "projectId": "IkVzPNfv9kKR1uk8",
+        "project": {
+          "updatedAt": "2026-12-02T09:50:29.815Z",
+          "createdAt": "2026-11-02T06:46:42.672Z",
+          "id": "IkVzPNfv9kKR1uk8",
+          "name": "Ananya  Chavan <ananyachavan5926@gmail.com>",
+          "type": "personal",
+          "icon": null,
+          "description": null,
+          "customTelemetryTags": [],
+          "creatorId": "8dd7a98c-1e5c-4457-a039-f1acf6fd00ec"
+        }
+      }
+    ],
+    "versionMetadata": {
+      "name": null,
+      "description": null
+    }
+  },
+  {
+    "updatedAt": "2026-12-03T10:48:50.307Z",
+    "createdAt": "2026-12-03T10:34:26.025Z",
+    "id": "mg21VRwcynjsoLIc",
+    "name": "WF-06 - VERITAS",
+    "description": null,
+    "active": false,
+    "isArchived": false,
+    "nodes": [
+      {
+        "parameters": {
+          "workflowInputs": {
+            "values": [
+              {
+                "name": "report_id"
+              },
+              {
+                "name": "description"
+              },
+              {
+                "name": "issue_type"
+              },
+              {
+                "name": "confidence",
+                "type": "number"
+              },
+              {
+                "name": "location"
+              },
+              {
+                "name": "latitude",
+                "type": "number"
+              },
+              {
+                "name": "longitude",
+                "type": "number"
+              },
+              {
+                "name": "road"
+              },
+              {
+                "name": "neighbourhood"
+              },
+              {
+                "name": "city"
+              },
+              {
+                "name": "state"
+              }
+            ]
+          }
+        },
+        "type": "n8n-nodes-base.executeWorkflowTrigger",
+        "typeVersion": 1.3,
+        "position": [
+          0,
+          0
+        ],
+        "id": "2878fc5f-a827-4701-b90c-75ba82385f31",
+        "name": "When Executed by Another Workflow"
+      },
+      {
+        "parameters": {
+          "jsCode": "\nconst current = $input.first().json;\n\n// Temporary sample of existing reports.\n// Later, we will replace this with Supabase database records.\nconst existingReports = [\n  {\n    report_id: \"CIVIC-001\",\n    issue_type: \"pothole\",\n    road: \"MG Road\",\n    neighbourhood: \"Ashokanagar\"\n  }\n];\n\nconst duplicate = existingReports.find(report =>\n  report.issue_type === current.issue_type &&\n  report.road?.toLowerCase() === current.road?.toLowerCase() &&\n  report.neighbourhood?.toLowerCase() === current.neighbourhood?.toLowerCase()\n);\n\nreturn [\n  {\n    json: {\n      ...current,\n      is_duplicate: !!duplicate,\n      duplicate_of: duplicate ? duplicate.report_id : null,\n      duplicate_status: duplicate ? \"POSSIBLE_DUPLICATE\" : \"NEW_REPORT\"\n    }\n  }\n];"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          448,
+          0
+        ],
+        "id": "bdb9aee6-0803-402f-b957-a56366a6c367",
+        "name": "VERITAS - Duplicate Detection 4."
+      },
+      {
+        "parameters": {
+          "jsCode": "\nconst data = $input.first().json;\n\nlet finalStatus;\n\nif (!data.is_valid) {\n  finalStatus = \"REJECTED_INCOMPLETE\";\n} else if (data.is_duplicate) {\n  finalStatus = \"FLAGGED_DUPLICATE\";\n} else {\n  finalStatus = \"ACCEPTED\";\n}\n\nreturn [\n  {\n    json: {\n      ...data,\n      final_status: finalStatus,\n      can_be_routed: finalStatus === \"ACCEPTED\"\n    }\n  }\n];\n"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          672,
+          0
+        ],
+        "id": "2f5085ff-9ec8-4239-93b0-a276436698b0",
+        "name": "VERITAS - Final Decision 5."
+      },
+      {
+        "parameters": {
+          "jsCode": "\nconst data = $input.first().json;\n\nconst requiredFields = [\n  \"report_id\",\n  \"description\",\n  \"issue_type\",\n  \"location\",\n  \"latitude\",\n  \"longitude\"\n];\n\nconst missingFields = [];\n\nfor (const field of requiredFields) {\n  if (\n    data[field] === undefined ||\n    data[field] === null ||\n    data[field] === \"\"\n  ) {\n    missingFields.push(field);\n  }\n}\n\nconst isValid = missingFields.length === 0;\n\nreturn [\n  {\n    json: {\n      ...data,\n      is_valid: isValid,\n      missing_fields: missingFields,\n      validation_status: isValid ? \"VALID\" : \"INCOMPLETE\"\n    }\n  }\n];\n"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          224,
+          0
+        ],
+        "id": "650fbf58-465d-48da-b934-07f1289df4f4",
+        "name": "VERITAS - Validate Complaint"
+      }
+    ],
+    "connections": {
+      "When Executed by Another Workflow": {
+        "main": [
+          [
+            {
+              "node": "VERITAS - Validate Complaint",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "VERITAS - Duplicate Detection 4.": {
+        "main": [
+          [
+            {
+              "node": "VERITAS - Final Decision 5.",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "VERITAS - Validate Complaint": {
+        "main": [
+          [
+            {
+              "node": "VERITAS - Duplicate Detection 4.",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1",
+      "binaryMode": "separate",
+      "availableInMCP": true
+    },
+    "staticData": null,
+    "meta": null,
+    "nodeGroups": [],
+    "pinData": {
+      "When Executed by Another Workflow": [
+        {
+          "json": {
+            "report_id": "CIVIC-002",
+            "description": "A large pothole is causing problems for vehicles.",
+            "issue_type": "pothole",
+            "confidence": 0.95,
+            "location": "MG Road, Bengaluru",
+            "latitude": 12.9716,
+            "longitude": 77.5946,
+            "road": "MG Road",
+            "neighbourhood": "Ashokanagar",
+            "city": "Bengaluru",
+            "state": "Karnataka"
+          }
+        }
+      ]
+    },
+    "versionId": "293b1371-0ade-4c60-9810-ad4e9d2841ad",
+    "activeVersionId": null,
+    "versionCounter": 31,
+    "triggerCount": 0,
+    "sourceWorkflowId": null,
+    "tags": [],
+    "shared": [
+      {
+        "updatedAt": "2026-12-03T10:34:26.029Z",
+        "createdAt": "2026-12-03T10:34:26.029Z",
+        "role": "workflow:owner",
+        "workflowId": "mg21VRwcynjsoLIc",
+        "projectId": "IkVzPNfv9kKR1uk8",
+        "project": {
+          "updatedAt": "2026-12-02T09:50:29.815Z",
+          "createdAt": "2026-11-02T06:46:42.672Z",
+          "id": "IkVzPNfv9kKR1uk8",
+          "name": "Ananya  Chavan <ananyachavan5926@gmail.com>",
+          "type": "personal",
+          "icon": null,
+          "description": null,
+          "customTelemetryTags": [],
+          "creatorId": "8dd7a98c-1e5c-4457-a039-f1acf6fd00ec"
+        }
+      }
+    ],
+    "versionMetadata": {
+      "name": null,
+      "description": null
+    }
+  },
+  {
+    "updatedAt": "2026-12-03T17:14:17.779Z",
+    "createdAt": "2026-12-03T10:49:04.692Z",
+    "id": "Nd47r4r2Ij5hWnM8",
+    "name": "WF-07 - ROUTER",
+    "description": null,
+    "active": false,
+    "isArchived": false,
+    "nodes": [
+      {
+        "parameters": {
+          "workflowInputs": {
+            "values": [
+              {
+                "name": "report_id"
+              },
+              {
+                "name": "issue_type"
+              },
+              {
+                "name": "description"
+              },
+              {
+                "name": "location"
+              },
+              {
+                "name": "risk_level"
+              },
+              {
+                "name": "final_status"
+              },
+              {
+                "name": "can_be_routed",
+                "type": "boolean"
+              }
+            ]
+          }
+        },
+        "type": "n8n-nodes-base.executeWorkflowTrigger",
+        "typeVersion": 1.3,
+        "position": [
+          0,
+          0
+        ],
+        "id": "05b370c5-4df3-4e76-86a9-fb3facef4c75",
+        "name": "When Executed by Another Workflow"
+      },
+      {
+        "parameters": {
+          "jsCode": "const data = $input.first().json;\n\n// Map each civic issue to its responsible department\nconst departments = {\n  pothole: \"Road Maintenance Department\",\n  garbage: \"Waste Management Department\",\n  waterlogging: \"Drainage Department\",\n  damaged_public_asset: \"Public Works Department\"\n};\n\nconst department =\n  departments[data.issue_type] || \"General Municipal Department\";\n\nconst canRoute =\n  data.can_be_routed === true &&\n  data.final_status === \"ACCEPTED\";\n\nreturn [\n  {\n    json: {\n      ...data,\n      department: department,\n      routing_status: canRoute ? \"READY_TO_CREATE_TICKET\" : \"NOT_ROUTED\",\n      ticket_created: false\n    }\n  }\n];"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          224,
+          0
+        ],
+        "id": "9f1207fe-710e-42a2-9c10-bb208797934b",
+        "name": "ROUTER - Department Assignment"
+      },
+      {
+        "parameters": {
+          "jsCode": "const data = $input.first().json;\n\nif (data.routing_status !== \"READY_TO_CREATE_TICKET\") {\n  return [\n    {\n      json: {\n        ...data,\n        ticket_status: \"NOT_CREATED\",\n        ticket_message: \"Complaint was not approved for routing.\"\n      }\n    }\n  ];\n}\n\nconst ticket = {\n  ticket_id: \"TKT-\" + data.report_id,\n  report_id: data.report_id,\n  department: data.department,\n  issue_type: data.issue_type,\n  location: data.location,\n  priority: data.risk_level,\n  status: \"OPEN\",\n  created_at: new Date().toISOString()\n};\n\nreturn [\n  {\n    json: {\n      ...data,\n      ...ticket,\n      ticket_created: true,\n      ticket_status: \"CREATED\"\n    }\n  }\n];"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          448,
+          0
+        ],
+        "id": "a80769d5-8cc8-4dee-a041-ff957253e474",
+        "name": "ROUTER - Create Ticket"
+      }
+    ],
+    "connections": {
+      "When Executed by Another Workflow": {
+        "main": [
+          [
+            {
+              "node": "ROUTER - Department Assignment",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "ROUTER - Department Assignment": {
+        "main": [
+          [
+            {
+              "node": "ROUTER - Create Ticket",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1",
+      "binaryMode": "separate",
+      "availableInMCP": true
+    },
+    "staticData": null,
+    "meta": null,
+    "nodeGroups": [],
+    "pinData": {
+      "When Executed by Another Workflow": [
+        {
+          "json": {
+            "report_id": "CIVIC-003",
+            "issue_type": "pothole",
+            "description": "A large pothole is damaging vehicles.",
+            "location": "MG Road, Bengaluru",
+            "risk_level": "HIGH",
+            "final_status": "ACCEPTED",
+            "can_be_routed": true
+          }
+        }
+      ]
+    },
+    "versionId": "f3eff90e-0b1d-4560-8e18-324ee448b436",
+    "activeVersionId": null,
+    "versionCounter": 18,
+    "triggerCount": 0,
+    "sourceWorkflowId": null,
+    "tags": [],
+    "shared": [
+      {
+        "updatedAt": "2026-12-03T10:49:04.696Z",
+        "createdAt": "2026-12-03T10:49:04.696Z",
+        "role": "workflow:owner",
+        "workflowId": "Nd47r4r2Ij5hWnM8",
+        "projectId": "IkVzPNfv9kKR1uk8",
+        "project": {
+          "updatedAt": "2026-12-02T09:50:29.815Z",
+          "createdAt": "2026-11-02T06:46:42.672Z",
+          "id": "IkVzPNfv9kKR1uk8",
+          "name": "Ananya  Chavan <ananyachavan5926@gmail.com>",
+          "type": "personal",
+          "icon": null,
+          "description": null,
+          "customTelemetryTags": [],
+          "creatorId": "8dd7a98c-1e5c-4457-a039-f1acf6fd00ec"
+        }
+      }
+    ],
+    "versionMetadata": {
+      "name": null,
+      "description": null
+    }
+  },
+  {
+    "updatedAt": "2026-12-03T17:18:54.286Z",
+    "createdAt": "2026-12-03T10:57:51.950Z",
+    "id": "hWTlAX3EIvXAheEx",
+    "name": "WF-08 - NOVA",
+    "description": null,
+    "active": false,
+    "isArchived": false,
+    "nodes": [
+      {
+        "parameters": {
+          "workflowInputs": {
+            "values": [
+              {
+                "name": "report_id"
+              },
+              {
+                "name": "citizen_name"
+              },
+              {
+                "name": "description"
+              },
+              {
+                "name": "issue_type"
+              },
+              {
+                "name": "location"
+              },
+              {
+                "name": "latitude",
+                "type": "number"
+              },
+              {
+                "name": "longitude",
+                "type": "number"
+              },
+              {
+                "name": "risk_level"
+              },
+              {
+                "name": "final_status"
+              },
+              {
+                "name": "department"
+              },
+              {
+                "name": "ticket_id"
+              },
+              {
+                "name": "ticket_status"
+              },
+              {
+                "name": "ticket_created",
+                "type": "boolean"
+              }
+            ]
+          }
+        },
+        "type": "n8n-nodes-base.executeWorkflowTrigger",
+        "typeVersion": 1.3,
+        "position": [
+          0,
+          0
+        ],
+        "id": "8f7b3d01-6c37-4eec-85fc-4ebd0eabe8c3",
+        "name": "When Executed by Another Workflow"
+      },
+      {
+        "parameters": {
+          "jsCode": "const data = $input.first().json;\n\nconst report = {\n  report_id: data.report_id,\n  citizen_name: data.citizen_name || \"Anonymous\",\n  description: data.description,\n  issue_type: data.issue_type,\n  location: data.location,\n  coordinates: {\n    latitude: data.latitude,\n    longitude: data.longitude\n  },\n  risk_level: data.risk_level,\n  final_status: data.final_status,\n  assigned_department: data.department || \"Not Assigned\",\n  ticket: {\n    ticket_id: data.ticket_id || null,\n    ticket_status: data.ticket_status || \"NOT_CREATED\",\n    ticket_created: data.ticket_created === true\n  },\n  processed_at: new Date().toISOString(),\n  system: \"CIVICLENS\"\n};\n\nreturn [\n  {\n    json: report\n  }\n];"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          224,
+          0
+        ],
+        "id": "fb134228-a34f-4e9f-b46a-71280b150ab6",
+        "name": "NOVA - Prepare Final Report"
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "https://aqnienbpprzqxpmbqepf.supabase.co/rest/v1/civic_reports",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "apikey",
+                "value": "[REDACTED_SECRET]"
+              },
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "name": "Prefer",
+                "value": "resolution=merge-duplicates,return=representation"
+              }
+            ]
+          },
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{\n  {\n    report_id: $json.report_id,\n    citizen_name: $json.citizen_name,\n    description: $json.description,\n    issue_type: $json.issue_type,\n    location: $json.location,\n    latitude: $json.coordinates.latitude,\n    longitude: $json.coordinates.longitude,\n    risk_level: $json.risk_level,\n    final_status: $json.final_status,\n    assigned_department: $json.assigned_department,\n    ticket_id: $json.ticket.ticket_id,\n    ticket_status: $json.ticket.ticket_status,\n    ticket_created: $json.ticket.ticket_created,\n    processed_at: $json.processed_at,\n    system: $json.system\n  }\n}}",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.5,
+        "position": [
+          448,
+          0
+        ],
+        "id": "5017d279-bc60-4b92-b06d-1fee9bfd6dcf",
+        "name": "NOVA - Save Report to Supabase"
+      }
+    ],
+    "connections": {
+      "When Executed by Another Workflow": {
+        "main": [
+          [
+            {
+              "node": "NOVA - Prepare Final Report",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "NOVA - Prepare Final Report": {
+        "main": [
+          [
+            {
+              "node": "NOVA - Save Report to Supabase",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1",
+      "binaryMode": "separate",
+      "availableInMCP": true
+    },
+    "staticData": null,
+    "meta": null,
+    "nodeGroups": [],
+    "pinData": {
+      "When Executed by Another Workflow": [
+        {
+          "json": {
+            "report_id": "CIVIC-005",
+            "citizen_name": "Test Citizen",
+            "description": "A large pothole is damaging vehicles.",
+            "issue_type": "pothole",
+            "location": "MG Road, Bengaluru",
+            "latitude": 12.9716,
+            "longitude": 77.5946,
+            "risk_level": "HIGH",
+            "final_status": "ACCEPTED",
+            "department": "Road Maintenance Department",
+            "ticket_id": "TKT-CIVIC-005",
+            "ticket_status": "CREATED",
+            "ticket_created": true
+          }
+        }
+      ]
+    },
+    "versionId": "886c0daa-3aeb-416c-84b0-b498d0f33f63",
+    "activeVersionId": null,
+    "versionCounter": 67,
+    "triggerCount": 0,
+    "sourceWorkflowId": null,
+    "tags": [],
+    "shared": [
+      {
+        "updatedAt": "2026-12-03T10:57:51.953Z",
+        "createdAt": "2026-12-03T10:57:51.953Z",
+        "role": "workflow:owner",
+        "workflowId": "hWTlAX3EIvXAheEx",
+        "projectId": "IkVzPNfv9kKR1uk8",
+        "project": {
+          "updatedAt": "2026-12-02T09:50:29.815Z",
+          "createdAt": "2026-11-02T06:46:42.672Z",
+          "id": "IkVzPNfv9kKR1uk8",
+          "name": "Ananya  Chavan <ananyachavan5926@gmail.com>",
+          "type": "personal",
+          "icon": null,
+          "description": null,
+          "customTelemetryTags": [],
+          "creatorId": "8dd7a98c-1e5c-4457-a039-f1acf6fd00ec"
+        }
+      }
+    ],
+    "versionMetadata": {
+      "name": null,
+      "description": null
+    }
+  },
+  {
+    "updatedAt": "2026-12-03T17:17:03.220Z",
+    "createdAt": "2026-12-03T13:29:06.119Z",
+    "id": "tmDmVmyFcn5jIPhD",
+    "name": "WF-02 - ATLAS",
+    "description": null,
+    "active": false,
+    "isArchived": false,
+    "nodes": [
+      {
+        "parameters": {
+          "workflowInputs": {
+            "values": [
+              {
+                "name": "report_id"
+              },
+              {
+                "name": "citizen_name"
+              },
+              {
+                "name": "description"
+              },
+              {
+                "name": "issue_type"
+              },
+              {
+                "name": "location"
+              },
+              {
+                "name": "latitude",
+                "type": "number"
+              },
+              {
+                "name": "longitude",
+                "type": "number"
+              },
+              {
+                "name": "submitted_at"
+              }
+            ]
+          }
+        },
+        "type": "n8n-nodes-base.executeWorkflowTrigger",
+        "typeVersion": 1.3,
+        "position": [
+          0,
+          0
+        ],
+        "id": "da1c236e-2b4d-4fe8-9693-2715014d44ea",
+        "name": "When Executed by Another Workflow"
+      },
+      {
+        "parameters": {
+          "workflowId": {
+            "__rl": true,
+            "value": "BMTp7QYVHGp5oCsa",
+            "mode": "list",
+            "cachedResultUrl": "/workflow/BMTp7QYVHGp5oCsa",
+            "cachedResultName": "WF-03 \u2013 VISION"
+          },
+          "workflowInputs": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "report_id": "={{ $json.report_id }}",
+              "description": "={{ $json.description }}",
+              "issue_type": "={{ $json.issue_type }}"
+            },
+            "matchingColumns": [],
+            "schema": [
+              {
+                "id": "report_id",
+                "displayName": "report_id",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string",
+                "removed": false
+              },
+              {
+                "id": "description",
+                "displayName": "description",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string",
+                "removed": false
+              },
+              {
+                "id": "issue_type",
+                "displayName": "issue_type",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string",
+                "removed": false
+              }
+            ],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": true
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.executeWorkflow",
+        "typeVersion": 1.4,
+        "position": [
+          224,
+          0
+        ],
+        "id": "95697d05-a0a5-4a4c-8bb0-fa660488f25e",
+        "name": "Call 'WF-03 \u2013 VISION'"
+      },
+      {
+        "parameters": {
+          "workflowId": {
+            "__rl": true,
+            "value": "p0PdSZVG7l8Xolgx",
+            "mode": "list",
+            "cachedResultUrl": "/workflow/p0PdSZVG7l8Xolgx",
+            "cachedResultName": "WF-04 - SCOUT"
+          },
+          "workflowInputs": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "report_id": "={{ $('When Executed by Another Workflow').first().json.report_id }}",
+              "location": "={{ $('When Executed by Another Workflow').first().json.location }}",
+              "longitude": "={{ $('When Executed by Another Workflow').first().json.longitude }}",
+              "latitude": "={{ $('When Executed by Another Workflow').first().json.latitude }}"
+            },
+            "matchingColumns": [],
+            "schema": [
+              {
+                "id": "report_id",
+                "displayName": "report_id",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "location",
+                "displayName": "location",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "latitude",
+                "displayName": "latitude",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "number",
+                "removed": false
+              },
+              {
+                "id": "longitude",
+                "displayName": "longitude",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "number"
+              }
+            ],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": true
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.executeWorkflow",
+        "typeVersion": 1.4,
+        "position": [
+          448,
+          0
+        ],
+        "id": "d07ae671-7fb2-4eaa-b7da-7611038c5ba3",
+        "name": "ATLAS - Call SCOUT"
+      },
+      {
+        "parameters": {
+          "workflowId": {
+            "__rl": true,
+            "value": "iJW6oQSuCToovli4",
+            "mode": "list",
+            "cachedResultUrl": "/workflow/iJW6oQSuCToovli4",
+            "cachedResultName": "WF-05 - SENTINEL"
+          },
+          "workflowInputs": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "report_id": "={{ $('When Executed by Another Workflow').first().json.report_id }}",
+              "description": "={{ $('When Executed by Another Workflow').first().json.description }}",
+              "issue_type": "={{ $('Call \\'WF-03 \u2013 VISION\\'').first().json.issue_type }}",
+              "vision_severity": "={{ $('Call \\'WF-03 \u2013 VISION\\'').first().json.severity }}",
+              "confidence": "={{ $('Call \\'WF-03 \u2013 VISION\\'').first().json.confidence }}",
+              "location": "={{ $('When Executed by Another Workflow').first().json.location }}",
+              "road": "={{ $('ATLAS - Call SCOUT').first().json.road }}",
+              "neighbourhood": "={{ $('ATLAS - Call SCOUT').first().json.neighbourhood }}",
+              "city": "={{ $('ATLAS - Call SCOUT').first().json.city }}",
+              "state": "={{ $('ATLAS - Call SCOUT').first().json.state }}"
+            },
+            "matchingColumns": [],
+            "schema": [
+              {
+                "id": "report_id",
+                "displayName": "report_id",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "description",
+                "displayName": "description",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "issue_type",
+                "displayName": "issue_type",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "vision_severity",
+                "displayName": "vision_severity",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "confidence",
+                "displayName": "confidence",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "number"
+              },
+              {
+                "id": "location",
+                "displayName": "location",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "road",
+                "displayName": "road",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "neighbourhood",
+                "displayName": "neighbourhood",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "city",
+                "displayName": "city",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "state",
+                "displayName": "state",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              }
+            ],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": true
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.executeWorkflow",
+        "typeVersion": 1.4,
+        "position": [
+          672,
+          0
+        ],
+        "id": "b2e14100-840e-41de-8712-e8a146ebf74c",
+        "name": "ATLAS - Call SENTINEL"
+      },
+      {
+        "parameters": {
+          "workflowId": {
+            "__rl": true,
+            "value": "mg21VRwcynjsoLIc",
+            "mode": "list",
+            "cachedResultUrl": "/workflow/mg21VRwcynjsoLIc",
+            "cachedResultName": "WF-06 - VERITAS"
+          },
+          "workflowInputs": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "report_id": "={{ $('When Executed by Another Workflow').first().json.report_id }}",
+              "description": "={{ $('When Executed by Another Workflow').first().json.description }}",
+              "issue_type": "={{ $(\"Call 'WF-03 \u2013 VISION'\").first().json.issue_type }}",
+              "confidence": "={{ $(\"Call 'WF-03 \u2013 VISION'\").first().json.confidence }}",
+              "location": "={{ $('When Executed by Another Workflow').first().json.location }}",
+              "latitude": "={{ $('When Executed by Another Workflow').first().json.latitude }}",
+              "longitude": "={{ $('When Executed by Another Workflow').first().json.longitude }}",
+              "road": "={{ $('ATLAS - Call SCOUT').first().json.road }}",
+              "neighbourhood": "={{ $('ATLAS - Call SCOUT').first().json.neighbourhood }}",
+              "city": "={{ $('ATLAS - Call SCOUT').first().json.city }}",
+              "state": "={{ $('ATLAS - Call SCOUT').first().json.state }}"
+            },
+            "matchingColumns": [],
+            "schema": [
+              {
+                "id": "report_id",
+                "displayName": "report_id",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "description",
+                "displayName": "description",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "issue_type",
+                "displayName": "issue_type",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "confidence",
+                "displayName": "confidence",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "number"
+              },
+              {
+                "id": "location",
+                "displayName": "location",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "latitude",
+                "displayName": "latitude",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "number"
+              },
+              {
+                "id": "longitude",
+                "displayName": "longitude",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "number"
+              },
+              {
+                "id": "road",
+                "displayName": "road",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "neighbourhood",
+                "displayName": "neighbourhood",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "city",
+                "displayName": "city",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "state",
+                "displayName": "state",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              }
+            ],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": true
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.executeWorkflow",
+        "typeVersion": 1.4,
+        "position": [
+          896,
+          0
+        ],
+        "id": "56e26f9f-0ab7-4e73-ae24-f424e4c275ab",
+        "name": "ATLAS - Call VERITAS"
+      },
+      {
+        "parameters": {
+          "workflowId": {
+            "__rl": true,
+            "value": "Nd47r4r2Ij5hWnM8",
+            "mode": "list",
+            "cachedResultUrl": "/workflow/Nd47r4r2Ij5hWnM8",
+            "cachedResultName": "WF-07 - ROUTER"
+          },
+          "workflowInputs": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "report_id": "={{ $('When Executed by Another Workflow').first().json.report_id }}",
+              "issue_type": "={{ $(\"Call 'WF-03 \u2013 VISION'\").first().json.issue_type }}",
+              "description": "={{ $('When Executed by Another Workflow').first().json.description }}",
+              "location": "={{ $('When Executed by Another Workflow').first().json.location }}",
+              "risk_level": "={{ $('ATLAS - Call SENTINEL').first().json.risk_level }}",
+              "final_status": "={{ $('ATLAS - Call VERITAS').first().json.final_status }}",
+              "can_be_routed": "={{ $('ATLAS - Call VERITAS').first().json.can_be_routed }}"
+            },
+            "matchingColumns": [],
+            "schema": [
+              {
+                "id": "report_id",
+                "displayName": "report_id",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string",
+                "removed": false
+              },
+              {
+                "id": "issue_type",
+                "displayName": "issue_type",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string",
+                "removed": false
+              },
+              {
+                "id": "description",
+                "displayName": "description",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string",
+                "removed": false
+              },
+              {
+                "id": "location",
+                "displayName": "location",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string",
+                "removed": false
+              },
+              {
+                "id": "risk_level",
+                "displayName": "risk_level",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string",
+                "removed": false
+              },
+              {
+                "id": "final_status",
+                "displayName": "final_status",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string",
+                "removed": false
+              },
+              {
+                "id": "can_be_routed",
+                "displayName": "can_be_routed",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "boolean",
+                "removed": false
+              }
+            ],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": true
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.executeWorkflow",
+        "typeVersion": 1.4,
+        "position": [
+          1120,
+          0
+        ],
+        "id": "de41bec6-2918-4920-aabf-bde81b644a5d",
+        "name": "ATLAS - Call ROUTER"
+      },
+      {
+        "parameters": {
+          "workflowId": {
+            "__rl": true,
+            "value": "hWTlAX3EIvXAheEx",
+            "mode": "list",
+            "cachedResultUrl": "/workflow/hWTlAX3EIvXAheEx",
+            "cachedResultName": "WF-08 - NOVA"
+          },
+          "workflowInputs": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "ticket_created": true,
+              "report_id": "={{ $('When Executed by Another Workflow').first().json.report_id }}",
+              "citizen_name": "={{ $('When Executed by Another Workflow').first().json.citizen_name }}",
+              "description": "={{ $('When Executed by Another Workflow').first().json.description }}",
+              "issue_type": "={{ $(\"Call 'WF-03 \u2013 VISION'\").first().json.issue_type }}",
+              "location": "={{ $('When Executed by Another Workflow').first().json.location }}",
+              "latitude": "={{ $('When Executed by Another Workflow').first().json.latitude }}",
+              "longitude": "={{ $('When Executed by Another Workflow').first().json.longitude }}",
+              "risk_level": "={{ $('ATLAS - Call SENTINEL').first().json.risk_level }}",
+              "final_status": "={{ $('ATLAS - Call VERITAS').first().json.final_status }}",
+              "department": "={{ $('ATLAS - Call ROUTER').first().json.department }}",
+              "ticket_id": "={{ $('ATLAS - Call ROUTER').first().json.ticket_id }}",
+              "ticket_status": "={{ $('ATLAS - Call ROUTER').first().json.ticket_status }}"
+            },
+            "matchingColumns": [],
+            "schema": [
+              {
+                "id": "report_id",
+                "displayName": "report_id",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "citizen_name",
+                "displayName": "citizen_name",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "description",
+                "displayName": "description",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "issue_type",
+                "displayName": "issue_type",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "location",
+                "displayName": "location",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "latitude",
+                "displayName": "latitude",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "number"
+              },
+              {
+                "id": "longitude",
+                "displayName": "longitude",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "number"
+              },
+              {
+                "id": "risk_level",
+                "displayName": "risk_level",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "final_status",
+                "displayName": "final_status",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "department",
+                "displayName": "department",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "ticket_id",
+                "displayName": "ticket_id",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "ticket_status",
+                "displayName": "ticket_status",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "ticket_created",
+                "displayName": "ticket_created",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "boolean"
+              }
+            ],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": true
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.executeWorkflow",
+        "typeVersion": 1.4,
+        "position": [
+          1312,
+          16
+        ],
+        "id": "286cca04-b7d7-44a3-9f70-dbb1a08ab49e",
+        "name": "ATLAS - Call NOVA"
+      }
+    ],
+    "connections": {
+      "When Executed by Another Workflow": {
+        "main": [
+          [
+            {
+              "node": "Call 'WF-03 \u2013 VISION'",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Call 'WF-03 \u2013 VISION'": {
+        "main": [
+          [
+            {
+              "node": "ATLAS - Call SCOUT",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "ATLAS - Call SCOUT": {
+        "main": [
+          [
+            {
+              "node": "ATLAS - Call SENTINEL",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "ATLAS - Call SENTINEL": {
+        "main": [
+          [
+            {
+              "node": "ATLAS - Call VERITAS",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "ATLAS - Call VERITAS": {
+        "main": [
+          [
+            {
+              "node": "ATLAS - Call ROUTER",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "ATLAS - Call ROUTER": {
+        "main": [
+          [
+            {
+              "node": "ATLAS - Call NOVA",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1",
+      "binaryMode": "separate",
+      "availableInMCP": true
+    },
+    "staticData": null,
+    "meta": null,
+    "nodeGroups": [],
+    "pinData": {
+      "When Executed by Another Workflow": [
+        {
+          "json": {
+            "report_id": "CIVIC-TG-97",
+            "citizen_name": "Ananya",
+            "description": "There is a large pothole on MG Road. Vehicles are struggling to pass.",
+            "issue_type": "unknown",
+            "location": "Bengaluru, Karnataka",
+            "latitude": 12.9716,
+            "longitude": 77.5946,
+            "submitted_at": "2026-12-03T16:41:47.405Z"
+          }
+        }
+      ]
+    },
+    "versionId": "0d415a57-f983-4be1-860c-e6975f6e465a",
+    "activeVersionId": null,
+    "versionCounter": 86,
+    "triggerCount": 0,
+    "sourceWorkflowId": null,
+    "tags": [],
+    "shared": [
+      {
+        "updatedAt": "2026-12-03T13:29:06.123Z",
+        "createdAt": "2026-12-03T13:29:06.123Z",
+        "role": "workflow:owner",
+        "workflowId": "tmDmVmyFcn5jIPhD",
+        "projectId": "IkVzPNfv9kKR1uk8",
+        "project": {
+          "updatedAt": "2026-12-02T09:50:29.815Z",
+          "createdAt": "2026-11-02T06:46:42.672Z",
+          "id": "IkVzPNfv9kKR1uk8",
+          "name": "Ananya  Chavan <ananyachavan5926@gmail.com>",
+          "type": "personal",
+          "icon": null,
+          "description": null,
+          "customTelemetryTags": [],
+          "creatorId": "8dd7a98c-1e5c-4457-a039-f1acf6fd00ec"
+        }
+      }
+    ],
+    "versionMetadata": {
+      "name": null,
+      "description": null
+    }
+  },
+  {
+    "updatedAt": "2026-12-03T16:50:45.911Z",
+    "createdAt": "2026-12-03T13:35:08.905Z",
+    "id": "BMTp7QYVHGp5oCsa",
+    "name": "WF-03 \u2013 VISION",
+    "description": null,
+    "active": false,
+    "isArchived": false,
+    "nodes": [
+      {
+        "parameters": {
+          "workflowInputs": {
+            "values": [
+              {
+                "name": "report_id"
+              },
+              {
+                "name": "description"
+              },
+              {
+                "name": "issue_type"
+              }
+            ]
+          }
+        },
+        "type": "n8n-nodes-base.executeWorkflowTrigger",
+        "typeVersion": 1.3,
+        "position": [
+          0,
+          0
+        ],
+        "id": "2bacfa25-097d-418b-b044-e4cf90968e2c",
+        "name": "When Executed by Another Workflow"
+      },
+      {
+        "parameters": {
+          "promptType": "define",
+          "text": "=You are VISION, the perception agent of CIVICLENS, an AI City Intelligence System.\n\nAnalyse the following citizen complaint:\n\nReport ID: {{ $json.report_id }}\nDescription: {{ $json.description }}\nCitizen's Issue Type: {{ $json.issue_type }}\n\nYour tasks:\n1. Identify the most likely civic issue category based primarily on the complaint description.\n2. Choose exactly one category:\n   pothole, garbage, waterlogging, damaged_public_asset, other.\n3. Assess the described severity as LOW, MEDIUM, HIGH, or CRITICAL.\n4. Give a confidence score between 0 and 1.\n5. Explain briefly why you selected this category and severity.\n\nSeverity guidelines:\n- LOW: Minor issue with little immediate impact.\n- MEDIUM: Noticeable inconvenience or moderate infrastructure damage.\n- HIGH: Significant disruption or potential safety risk.\n- CRITICAL: Immediate serious danger requiring urgent attention.\n\nRules:\n- Do not invent visual evidence.\n- You are analysing text only, not an uploaded photograph.\n- Do not assume missing information.\n- If the citizen's issue type conflicts with the description, prioritize the description.\n- Return only valid JSON. No Markdown or code fences.\n\nRequired JSON structure:\n{\n  \"report_id\": \"string\",\n  \"issue_type\": \"pothole\",\n  \"severity\": \"HIGH\",\n  \"confidence\": 0.95,\n  \"reason\": \"Short explanation\"\n}",
+          "batching": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.chainLlm",
+        "typeVersion": 1.9,
+        "position": [
+          224,
+          0
+        ],
+        "id": "a3d50dea-7542-4e19-908d-f4b14e12cb34",
+        "name": "Basic LLM Chain"
+      },
+      {
+        "parameters": {
+          "modelName": "models/gemini-3.5-flash-lite",
+          "options": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+        "typeVersion": 1.2,
+        "position": [
+          160,
+          208
+        ],
+        "id": "f7ec641f-7663-4624-aa3b-a1edd37eea7e",
+        "name": "Google Gemini Chat Model",
+        "credentials": {
+          "googlePalmApi": {
+            "id": "NPOpFXXETAyXvqgW",
+            "name": "Google Gemini(PaLM) Api account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "jsCode": "const result = $input.first().json.text;\n\nconst cleaned = result\n  .replace(/```json/g, \"\")\n  .replace(/```/g, \"\")\n  .trim();\n\nconst vision = JSON.parse(cleaned);\n\nreturn [\n  {\n    json: vision\n  }\n];"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          592,
+          0
+        ],
+        "id": "68d321e6-3267-4c61-83ee-028b14a8adb6",
+        "name": "VISION - Parse Analysis"
+      }
+    ],
+    "connections": {
+      "When Executed by Another Workflow": {
+        "main": [
+          [
+            {
+              "node": "Basic LLM Chain",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Google Gemini Chat Model": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "Basic LLM Chain",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Basic LLM Chain": {
+        "main": [
+          [
+            {
+              "node": "VISION - Parse Analysis",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1",
+      "binaryMode": "separate",
+      "availableInMCP": true
+    },
+    "staticData": null,
+    "meta": {
+      "templateCredsSetupCompleted": true
+    },
+    "nodeGroups": [],
+    "pinData": {
+      "When Executed by Another Workflow": [
+        {
+          "json": {
+            "report_id": "CIVIC-TG-97",
+            "description": "There is a large pothole on MG Road. Vehicles are struggling to pass.",
+            "issue_type": "unknown"
+          }
+        }
+      ]
+    },
+    "versionId": "a3c5174c-cab0-4745-a080-f96f2bbccb47",
+    "activeVersionId": null,
+    "versionCounter": 21,
+    "triggerCount": 0,
+    "sourceWorkflowId": null,
+    "tags": [],
+    "shared": [
+      {
+        "updatedAt": "2026-12-03T13:35:08.907Z",
+        "createdAt": "2026-12-03T13:35:08.907Z",
+        "role": "workflow:owner",
+        "workflowId": "BMTp7QYVHGp5oCsa",
+        "projectId": "IkVzPNfv9kKR1uk8",
+        "project": {
+          "updatedAt": "2026-12-02T09:50:29.815Z",
+          "createdAt": "2026-11-02T06:46:42.672Z",
+          "id": "IkVzPNfv9kKR1uk8",
+          "name": "Ananya  Chavan <ananyachavan5926@gmail.com>",
+          "type": "personal",
+          "icon": null,
+          "description": null,
+          "customTelemetryTags": [],
+          "creatorId": "8dd7a98c-1e5c-4457-a039-f1acf6fd00ec"
+        }
+      }
+    ],
+    "versionMetadata": {
+      "name": null,
+      "description": null
+    }
+  }
+]
